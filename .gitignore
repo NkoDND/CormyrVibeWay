@@ -1,0 +1,11 @@
+/dist/
+/bin/
+/obj/
+*.exe
+*.dll
+*.pdb
+*.zip
+*.log
+*.ini
+*.user
+.vs/

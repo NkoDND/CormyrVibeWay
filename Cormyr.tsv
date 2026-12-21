@@ -1,0 +1,550 @@
+# Cormyrean Prophecies Map | ud4ever | 29.12.2025
+N	971	509	227	64	area	Tyrluk	Tyrluk	Outpost - Dragon Cult	-	-
+N	974	410	135	78	area	Spider's Wood - Near Tyrluk (31)	Spider's Wood - Near Turlyk (31)	-	-	-
+N	808	473	142	57	area	High Road - Near Tyrluk	High Road - Near Tyrluk	-	-	-
+N	808	403	142	57	area	Spider's Wood (31)	Spider's Wood (31)	-	-	-
+N	978	339	120	50	mini	Spider's Wood - Spider's Queen Lair (31)	Spider's Wood - Spider's Queen Lair (31)	-	-	-
+N	723	403	64	128	area	High Road - Tiger's Path	High Road - Tiger's Path	Outpost - Underdark	-	-
+N	723	339	71	50	area	Spider's Wood - Near Lizadman's Caves (31)	Spider's Wood - Near Lizadman's Caves (31)	-	-	-
+N	617	339	78	50	area	The Storm Horns - Near Shadow Dancer's Camp	The Storm Horns - Near Shadow Dancer's Camp	-	-	-
+N	617	275	78	43	area	The Storm Horns - Shadow Dancer's Camp (39)	The Storm Horns - Shadow Dancer's Camp (39)	-	-	-
+N	723	275	71	43	area	Lizardman's Cave	Lizardman's Cave	-	-	-
+N	723	211	71	43	mini	Lizardman's Cave - Mylanther's Lair	Lizardman's Cave - Mylanther's Lair	-	-	-
+N	723	544	64	99	area	The Storm Horns - Tiger's Forest (27)	The Storm Horns - Tiger's Forest (27)	-	-	-
+N	617	410	78	85	area	The Storm Horns - Ruined City (27)	The Storm Horns - Ruined City (27)	-	-	-
+N	588	516	106	50	area	High Road - Mountain Trails	High Road - Mountain Trails	-	-	-
+N	454	516	113	50	area	The Storm Horns - Dis Way (36)	The Storm Horns - Dis Way (36)	-	-	-
+N	454	410	113	85	area	The Storm Horns - Dis (42)	The Storm Horns - Dis (42)	-	-	-
+N	645	587	50	43	mini	High Road - The Tower	High Road - The Tower	-	-	-
+N	715	658	113	50	area	The Storm Horns - Horays	The Storm Horns - Horays	-	-	-
+N	893	544	57	99	area	The Storm Horns - Strange Forest (27)	The Storm Horns - Strange Forest (27)	-	-	-
+N	709	721	78	43	area	Giants Lair 2 (20-22)	Giants Lair 2 (20-22)	-	-	-
+N	709	778	78	43	area	Giants Lair 1 (20-22)	Giants Lair 1 (20-22)	-	-	-
+N	602	778	85	43	area	Giants Lair - Entrance (22-24)	Giants Lair - Entrance (22-24)	-	-	-
+N	808	764	142	50	area	The Storm Horns - Near Tukuum Cave	The Storm Horns - Near Tukuum Cave	-	-	-
+N	850	658	99	85	area	The Storm Horns - Crossways - Near Empire Outpost	The Storm Horns - Crossways - Near Empire Outpost	Outpost - Empire	-	-
+N	971	736	149	57	area	The Storm Horns - Bandit's Camp (19-20)	The Storm Horns - Bandit's Camp (19-20)	-	-	-
+N	971	594	78	120	area	The Storm Horns - Crossways - Near Tyrluk	The Storm Horns - Crossways - Near Tyrluk	-	-	-
+N	1063	665	64	50	area	The Storm Horns - Near Bandit's Camp	The Storm Horns - Near Bandit's Camp	-	-	-
+N	1084	594	113	50	area	Tyrluk Pass	Tyrluk Pass	-	-	-
+N	1233	523	170	57	area	Tyrluk Crossroads	Tyrluk Crossroads	-	-	-
+N	1318	608	57	142	area	Way of the Dragon - Way to Tyrluk	Way of the Dragon - Way to Tyrluk	-	-	-
+N	1219	361	71	141	rift	Smalleville	Smalleville	Dimensional Rift	-	-
+N	1134	417	57	71	mini	Smalleville - Vault	Smalleville - Vault	-	-	-
+N	1318	317	71	113	area	Smalleville - Forest Bandit's Camp (39)	Smalleville - Forest Bandit's Camp (39)	-	-	-
+N	1141	665	57	113	area	The Storm Horns - Near Way of the Dragon	The Storm Horns - Near Way of the Dragon	-	-	-
+N	1120	806	71	120	area	The Storm Horns - Crossways - Near Espar	The Storm Horns - Crossways - Near Espar	-	Dragon Cult,Empire,Iron Throne,Underdark	-
+N	1219	870	71	57	area	The Storm Horns - Foothills - Near Espar	The Storm Horns - Foothills - Near Espar	-	-	-
+N	1318	771	57	142	area	Espar (40)	Espar (40)	-	-	-
+N	1233	955	71	99	area	Way of the Dragon - Near Espar	Way of the Dragon - Near Espar	-	-	-
+N	602	651	92	43	area	The Storm Horns - Forest	The Storm Horns - Forest	Outpost - Iron Throne	-	-
+N	368	651	85	43	obelisk	High Road - Near Iced Cave	High Road - Near Iced Cave	-	-	-
+N	368	587	120	43	area	Iced Cave (42)	Iced Cave (42)	-	-	-
+N	475	714	106	43	area	The Storm Horns - Fireguard Pass	The Storm Horns - Fireguard Pass	-	-	-
+N	475	778	106	43	area	The Storm Horns - Mointain Breach	The Storm Horns - Mointain Breach	-	-	-
+N	368	714	85	50	area	Fire Guard Castle - Approach	Fire Guard Castle - Approach	-	-	-
+N	368	778	85	43	area	Fire Guard Castle - Main Gate	Fire Guard Castle - Main Gate	-	-	-
+N	368	835	85	43	area	Fire Guard Castle - Hall (55)	Fire Guard Castle - Hall (55)	-	-	-
+N	475	835	106	43	area	The Storm Horns - Ice Passage (40)	The Storm Horns - Ice Passage (40)	-	-	-
+N	602	835	85	43	area	The Storm Horns - Frozen Cave	The Storm Horns - Frozen Cave	-	-	-
+N	1020	814	71	43	area	Elemental Spawn Pool (20)	Elemental Spawn Pool (20)	-	-	-
+N	1219	806	71	50	area	Minotaur Caves - Level 1 (23)	Minotaur Caves - Level 1 (23)	-	-	-
+N	1219	750	71	43	mini	Minotaur Caves - Level 2 (28)	Minotaur Caves - Level 2 (28)	-	-	-
+N	1020	882	71	45	mini	The Storm Horns - Gnoll's Camp (21-24)	The Storm Horns - Gnoll's Camp (21-24)	-	-	-
+N	921	891	71	50	area	The Storm Horns - Cave Entrance	The Storm Horns - Cave Entrance	-	-	-
+N	808	899	85	43	area	The Storm Horns - Dragon's Lair	The Storm Horns - Dragon's Lair	-	-	-
+N	666	899	120	85	area	The Storm Horns - Mountain Plato (39)	The Storm Horns - Mountain Plato (39)	-	-	-
+N	567	955	71	113	area	The Storm Horns - Orc's Camp (39)	The Storm Horns - Orc's Camp (39)	-	-	-
+N	709	835	78	43	temple	Temple of Lathander	Temple of Lathender	-	-	-
+N	921	835	71	43	mini	The Storm Horns - Dead Cult Base (24)	The Storm Horns - Dead Cult Base (24)	-	-	-
+N	567	899	71	43	area	The Storm Horns - Mausoleum - Entrance	The Storm Horns - Mausoleum - Entrance	-	-	-
+N	475	899	71	43	area	The Storm Horns - Mausoleum - Forgotten Burial (42-45)	The Storm Horns - Mausoleum - Forgotten Burial (42)	-	-	-
+N	475	955	71	57	area	The Storm Horns - Orc's Camp - Barracks (39)	The Storm Horns - Orc's Camp - Barracks (39)	-	-	-
+N	1644	432	85	128	area	High Road - Near Eveningstar	High Road - Near Eveningstar	-	Dragon Cult,Empire,Iron Throne,Underdark	-
+N	1757	502	128	57	area	Eveningstar	Eveningstar	-	-	-
+N	1757	431	85	57	area	Eveningstar Gorge	Eveningstar Gorge	-	-	-
+N	1672	360	99	43	area	Fortress of Doom - Cryptic Passage	Fortress of Doom - Cryptic Passage	-	-	-
+N	1672	303	99	43	area	Fortress of Doom - Ancient Tomb - Vampire's Lair (21-24)	Fortress of Doom - Ancient Tomb - Vampire's Lair (21-24)	-	-	-
+N	1672	247	99	43	area	Fortress of Doom - Ancient Tomb - Bridge Entrance (21-23)	Fortress of Doom - Ancient Tomb - Bridge Entrance (21)	-	-	-
+N	1672	190	99	43	mini	Fortress of Doom - Ancient Tomb - Main Chamber (21-24)	Fortress of Doom - Ancient Tomb - Main Chamber (21-24)	-	-	-
+N	1524	608	92	57	area	Whispering Bogs (40)	Whispering Bogs (40)	-	-	-
+N	1524	686	92	43	obelisk	Plungepool - Rock Face	Plungepool - Rock Face	-	-	-
+N	1644	672	85	56	area	Plungepool - Sharragh Falls (12)	Plungepool - Sharragh Falls (12)	-	-	-
+N	1524	750	92	64	area	Plungepool - Rim	Plungepool - Rim	Outpost - Iron Throne	-	-
+N	1644	821	85	120	area	Plungepool - Rim - Fog Giants Lair (15)	Plungepool - Rim - Fog Giants Lair (15)	-	-	-
+N	1750	899	85	43	area	Plungepool - Rim - Caverns of Mist 1 (15)	Plungepool - Rim - Caverns of Mist 1 (15)	-	-	-
+N	1750	842	85	43	area	Plungepool - Rim - Caverns of Mist 2 (15)	Plungepool - Rim - Caverns of Mist 2 (15)	-	-	-
+N	1750	785	85	43	mini	Plungepool - Rim - Hall of Mist	Plungepool - Rim - Hall of Mist	-	-	-
+N	1403	608	85	120	area	Plungepool - Woodside	Plungepool - Woodside	Outpost - Underdark	-	-
+N	1644	587	85	64	area	Plungepool Caverns - Cave 1 (19)	Plungepool Caverns - Cave 1 (19)	-	-	-
+N	1750	686	85	64	area	Plungepool Caverns - Cave 2 (19)	Plungepool Caverns - Cave 2 (19)	-	-	-
+N	1956	870	71	57	area	Starwater Keep - Approach	Starwater Keep - Approach	-	-	-
+N	1956	785	71	57	area	Starwater Keep - Abandoned City (29-32)	Starwater Keep - Abandoned City (24-27)	-	-	-
+N	1587	969	99	71	area	King's Forest - Empire Hills	King's Forest - Empire Hills	-	Empire	-
+N	1729	969	85	71	area	King's Forest - Forest's Depths - Tainted Forest	King's Forest - Forest's Depths - Tainted Forest	-	Dragon Cult	-
+N	1729	1069	85	57	area	Tainted Forest	Tainted Forest	-	-	-
+N	1587	1069	99	57	area	Sylvan Glades	Sylvan Glades	-	Iron Throne	-
+N	1587	1154	99	57	area	King's Forest - Forest's Depths - Field	King's Forest - Forest's Depths - Field	-	-	-
+N	1857	1069	71	43	area	Tainted Forest - Camp of Malars - Temple (15)	Tainted Forest - Camp of Malars - Temple (15)	-	-	-
+N	1857	969	170	71	area	Tainted Forest - Camp of Malars (17)	Tainted Forest - Camp of Malars (17)	-	-	-
+N	1942	1069	85	43	area	Fallen Pass - Bridges	Fallen Pass - Bridges	-	-	-
+N	1857	1140	71	113	area	Fallen Groove (38-46)	Fallen Groove (38-46)	-	-	-
+N	1942	1140	85	43	temple	Temple of Cyric	Temple of Cyric	-	-	-
+N	1644	1324	170	85	area	Ranger's Way - Arbor Rest Inn (36)	Ranger's Way - Arbor Rest Inn (36)	-	-	-
+N	1729	1253	85	57	area	Ranger's Way - Near Dhedluk	Ranger's Way - Near Dhedluk	-	-	-
+N	1729	1140	85	99	obelisk	Dhedluk	Dhedluk	-	-	-
+N	1446	1310	156	85	area	Ranger's Way - Near Waymoot (36)	Ranger's Way - Near Waymoot (36)	-	-	-
+N	1332	1210	85	43	area	King's Forest - Wayward Lake - South Shore	King's Forest - Wayward Lake - South Shore	-	-	-
+N	1446	1239	113	43	temple	Temple of Lliira	Temple of Lliira	-	-	-
+N	1332	1140	85	43	area	King's Forest - Wayward Lake	King's Forest - Wayward Lake	-	-	-
+N	1446	1154	113	57	area	King's Forest - Wayward Lake - North Shore (14)	King's Forest - Wayward Lake - North Shore (14)	-	-	-
+N	1240	1204	64	99	area	Way of the Dragon - Near Waymoot	Way of the Dragon - Near Waymoot	-	-	-
+N	1240	1076	64	106	area	Way of the Dragon - Way to Espar	Way of the Dragon - Way to Espar	-	-	-
+N	1332	1076	85	43	area	King's Forest - Forest's Depths - Green Fields	King's Forest - Forest's Depths - Green Fields	-	-	-
+N	1247	1338	128	99	area	Waymoot	Waymoot	-	-	-
+N	1261	1466	99	128	area	Way of the Dragon - Way to Suzail	Way of the Dragon - Way to Suzail	-	-	-
+N	1403	1437	99	113	area	King's Forest - Between Three Roads	King's Forest - Between Three Roads	Outpost - Underdark	-	-
+N	1162	1466	71	128	area	Ancient King's Forest (31)	Ancient King's Forest (31)	-	-	-
+N	1261	1749	99	57	obelisk	Suzail	Suzail	-	-	-
+N	1049	1536	71	57	area	Ancient King's Forest - Depth (32)	Ancient King's Forest - Depth (32)	-	-	-
+N	1049	1466	71	43	mini	Ancient King's Forest - Depth - Temple (32)	Ancient King's Forest - Depth - Temple (32)	-	-	-
+N	1389	1749	99	57	area	Suzail - Sewers (49)	Suzail - Sewers (49)	-	-	-
+N	1134	1026	57	106	area	King's Forest - Western Forest - North (9)	King's Forest - Western Forest - North (9)	-	-	-
+N	1106	1161	99	50	rift	King's Forest - Western Forest - Hillside	King's Forest - Western Forest - Hillside	Dimensional Rift	-	-
+N	1120	955	71	50	area	King's Forest - Western Forest - Trap	King's Forest - Western Forest - Trap	-	-	-
+N	1006	955	85	50	obelisk	Mount Erron - Peak	Mount Erron - Peak	-	-	-
+N	1106	1232	99	50	area	King's Forest - Western Forest - South	King's Forest - Western Forest - South	-	-	-
+N	978	1161	85	50	area	The Storm Horns - Near Ogrillons	The Storm Horns - Near Ogrillons	-	-	-
+N	950	1090	78	50	merchant	The Storm Horns - Ogrillons 1 (20-22)	The Storm Horns - Ogrillons 1 (20-22)	-	-	Bow Master Shop
+N	1042	1090	78	50	area	The Storm Horns - Ogrillons 3 (20-22)	The Storm Horns - Ogrillons 3 (20-22)	-	-	-
+N	992	1019	113	50	area	The Storm Horns - Ogrillons 2 (20-22)	The Storm Horns - Ogrillons 2 (20-22)	-	-	-
+N	921	962	71	43	area	Mount Erron - Thundering Halls	Mount Erron - Thundering Halls	-	-	-
+N	879	1019	92	50	area	Mount Erron - Thundering Halls - Entrance (30)	Mount Erron - Thundering Halls - Entrance (30)	-	-	-
+N	1587	1239	99	43	area	King's Forest - Frozen Fields (50)	King's Forest - Frozen Fields (50)	-	-	-
+N	1531	233	50	56	temple	Temple of Silvanus	Temple of Silvanus	-	-	-
+N	1417	459	85	43	area	Stone Cliff	Stone Cliff	-	-	-
+N	1417	374	85	57	area	Stone Cliff - Blood Caves (10)	Stone Cliff - Blood Caves (10)	-	-	-
+N	1318	459	71	43	area	Blood Caves - Orc Mercenaries (27-30)	Blood Caves - Orc Mercenaries (27)	-	-	-
+N	1531	374	85	57	mini	Blood Caves - Deep Tunnels (27-30)	Blood Caves - Deep Tunnels (27)	-	-	-
+N	1531	445	85	43	area	Blood Caves - Dwellings (27-30)	Blood Caves - Dwellings (27)	-	-	-
+N	1800	360	71	43	area	Haunted Halls - Entrance	Haunted Halls - Entrance (7)	-	-	-
+N	1885	360	71	43	area	Haunted Halls - Level 1 (9)	Haunted Halls - Level 1 (9)	-	-	-
+N	1885	303	71	43	area	Haunted Halls - Level 2 (10)	Haunted Halls - Level 2 (10)	-	-	-
+N	1800	303	71	43	area	Haunted Halls - Level 3 (10-13)	Haunted Halls - Level 3 (10-13)	-	-	-
+N	1000	1232	72	50	area	Minroe	Minroe	-	-	-
+N	1403	750	85	64	area	Plungepool - Ettin's Wood	Plungepool - Ettin's Wood	-	-	-
+N	822	1232	78	50	area	The Storm Horns - Dark Wind Pass (35)	The Storm Horns - Dark Wind Pass (35)	-	-	-
+N	666	1254	128	71	obelisk	The Storm Horns - Frosty Hills	The Storm Horns - Frosty Hills	-	-	-
+N	836	1168	99	43	area	The Storm Horns - Silent Avenue (28)	The Storm Horns - Silent Avenue (28)	-	-	-
+N	843	1090	85	50	area	Beholder's Caves	Beholder's Caves	Outpost - Empire	-	-
+N	666	1168	128	71	area	The Storm Horns - Northen Valley (28)	The Storm Horns - Northen Valley (28)	-	-	-
+N	567	1083	71	128	area	The Storm Horns - Frost Valley	The Storm Horns - Frost Valley	-	-	-
+N	567	1239	71	57	area	The Storm Horns - Frost Lands (30)	The Storm Horns - Frost Lands (30)	-	-	-
+N	567	1324	71	57	mini	The Storm Horns - Werewolf Lair	The Storm Horns - Werewolf's Lair	-	-	-
+N	822	1303	85	57	area	The Storm Horns - Frozen Passage	The Storm Horns - Frozen Passage	Outpost - Iron Throne	-	-
+N	822	1380	85	43	area	The Storm Horns - Frost Canyon (30)	The Storm Horns - Frost Canyon (30)	-	-	-
+N	822	1444	85	43	boss-epic	*_BossArea Heminlozar	*_BossArea Heminlozar	-	-	200000
+N	652	1090	78	50	area	Beholder's Ruins (55)	Beholder's Ruins (55)	-	-	-
+N	744	1090	78	50	epic	Beholder's Camp (60)	Beholder's Camp (60)	-	-	-
+N	482	1168	64	113	area	The Storm Horns - Ice Cleft	The Storm Horns - Ice Cleft	Outpost - Underdark	-	-
+N	943	1310	78	57	city	Kulg - City Core	Kulg (Underdark Faction City)	-	-	-
+N	1049	1310	71	57	city	Kulg - Approach	Kulg - Approach	-	-	-
+N	808	835	85	43	boss-epic	*_BossArea Ignus	*_BossArea Ignus	-	-	150000
+N	602	714	85	43	boss-epic	*_BossArea Icicle	*_BossArea Icicle	-	-	175000
+N	822	962	85	43	boss-set	*_BossArea Shorlail	*_BossArea Shorlail	-	-	300000
+N	475	1026	71	43	boss-epic	*_BossArea Gzen Gzen Kaga Boo	*_BossArea Gzen Gzen Kaga Boo	-	-	175000
+N	1148	1310	71	57	area	King's Forest - Western Forest - Near Waymoot	King's Forest - Western Forest - Near Waymoot	-	-	-
+N	1332	1012	85	43	area	Plungepool - Ancient Valley	Plungepool - Ancient Valley	-	-	-
+N	1219	686	71	43	boss-advanced	*_BossArea Beholder	*_BossArea Beholder	-	-	0
+N	1446	1076	113	43	area	King's Forest - Forest's Depths (14)	King's Forest - Forest's Depths (14)	-	-	-
+N	2140	502	85	57	city	Arabel - City Core	Arabel (Empire Faction City)	-	-	-
+N	2041	502	71	57	city	Arabel - Approach	Arabel - Approach	-	-	-
+N	1446	1012	113	43	rift	Plungepool - Ancient Valley - East	Plungepool - Ancient Valley - East	Dimensional Rift	-	-
+N	1332	955	85	28	area	Old Mines - Level 1 (33-35)	Old Mines - Level 1 (33-35)	-	-	-
+N	1403	884	71	43	epic	Old Mines - Level 2 (60)	Old Mines - Level 2 (60)	-	-	-
+N	1403	828	71	43	epic	Old Mines - Level 3 (60)	Old Mines - Level 3 (60)	-	-	-
+N	1432	955	85	28	area	Old Mines - Branch (33-35)	Old Mines - Branch (33-35)	-	-	-
+N	1524	884	99	57	area	Plungepool - Ancient Valley - North	Plungepool - Ancient Valley - North	-	Underdark	-
+N	1488	828	71	43	boss-set	*_BossArea Chauntea	*_BossArea Chauntea	-	-	375000
+N	1942	1210	85	43	boss-epic	*_BossArea Strange Person	*_BossArea Strange Person	-	-	200000
+N	1814	1621	92	57	city	New Reno - City Core	New Reno (Iron Throne Faction City)	-	-	-
+N	1814	1536	92	57	city	New Reno - Approach	New Reno - Approach	-	-	-
+N	2048	785	78	57	boss-set	*_BossArea Duke Metzger	*_BossArea Duke Metzger	-	-	325000
+N	1432	530	184	57	area	High Road	High Road	Outpost - Empire	-	-
+N	1857	785	71	156	area	Starwater Road	Starwater Road	-	-	-
+N	1913	502	99	57	area	High Road - Near Arabel	High Road - Near Arabel	-	-	-
+N	1871	587	71	156	rift	Starwater Road - Near Arabel	Starwater Road - Near Arabel	Dimensional Rift	-	-
+N	1750	587	85	85	area	Starwater Road - Deep Caves	Starwater Road - Deep Caves	-	-	-
+N	1984	601	128	57	area	Graves of Sullen Fallen	Graves of Sullen Fallen	-	-	-
+N	368	941	85	35	boss-epic	*_BossArea Raziel	*_BossArea Raziel	-	-	175000
+N	454	332	113	50	boss-set	*_BossArea Satana	*_BossArea Satana	-	-	350000
+N	617	211	78	43	boss-advanced	*_BossArea Kenku Gang Leader	*_BossArea Kenku Gang Leader	-	-	0
+N	1417	147	85	57	boss-epic	*_BossArea Shargrlailar	*_BossArea Shargrlailar	-	-	200000
+N	368	891	85	35	boss-epic	*_BossArea Roland	*_BossArea Roland	-	-	150000
+N	1637	1451	135	71	rift	Calantar's Way	Calantar's Way	Dimensional Rift	-	-
+N	1800	1451	128	57	area	Calantar's Way - Bridge	Calantar's Way - Bridge	-	-	-
+N	1857	1281	71	128	area	King's Forest - Grey Oaks	King's Forest - Grey Oaks	-	-	-
+N	1637	1551	135	57	area	Steelfields	Steelfields	-	-	-
+N	1389	1678	99	43	area	Ant Caves - Left (32)	Ant Caves - Left (32)	-	-	-
+N	1630	1636	85	50	area	Ant Caves - Right (32)	Ant Caves - Right (32)	-	-	-
+N	1531	1664	71	43	mini	Ant Caves - Central (32-34)	Ant Caves - Central (32-34)	-	-	-
+N	1261	1621	99	99	area	Way of the Dragon - Near Suzail	Way of the Dragon - Near Suzail	-	Dragon Cult,Empire,Iron Throne,Underdark	-
+N	1389	1579	99	71	area	Calantar's Way - Ant Cave Entrance	Calantar's Way - Ant Cave Entrance	Outpost - Iron Throne	-	-
+N	1531	1579	78	57	area	Calantar's Way - Near Steelfields (36)	Calantar's Way - Near Steelfields (36)	-	-	-
+N	1531	1494	78	57	area	Calantar's Way - Near King's Forest	Calantar's Way - Near King's Forest	-	-	-
+N	1531	1423	78	43	boss-epic	*_BossArea Nevalarich	*_BossArea Nevalarich	-	-	175000
+N	1162	1621	71	99	area	Ancient Caves	Ancient Caves	Outpost - Empire	-	-
+N	1417	232	85	113	obelisk	Eastern Strom Horns - Tempest Valley	Eastern Strom Horns - Tempest Valley	-	-	-
+N	1531	303	113	43	area	Eastern Strom Horns - Snow Pass	Eastern Strom Horns - Snow Pass	-	-	-
+N	694	1366	99	57	area	The Storm Horns - Dark Cleft	The Storm Horns - Dark Cleft	Outpost - Dragon Cult	-	-
+N	1942	1281	85	57	boss-advanced	*_BossArea Desur	King's Forest - Grey Oaks - Desur Lair	-	-	0
+N	1594	232	50	57	area	Eastern Strom Horns - Snow Pass - Crypt (45)	Eastern Strom Horns - Dragon's Crypt (45)	-	-	-
+N	652	1005	78	64	boss-advanced	*_BossArea Zanku	*_BossArea Zanku	-	-	0
+N	510	587	113	43	area	High Horn	High Horn	-	-	-
+N	744	1005	64	64	area	Beholder's Paths	Beholder's Paths	-	-	-
+N	808	544	63	99	area	The Storm Horns - Fork	The Storm Horns - Fork	-	Dragon Cult,Empire,Iron Throne,Underdark	-
+N	368	523	64	43	boss-advanced	*_BossArea Radariar	*_BossArea Radariar	-	-	0
+N	475	651	106	43	area	High Road - Mountain Road	High Road - Mountain Road	-	-	-
+N	1219	608	71	57	area	Osyluth's Lair (44)	Osyluth's Lair (41-44)	-	-	-
+N	1864	431	92	57	area	Eveningstar Gorge - Fiendish Fileds (50)	Eveningstar Gorge - Fiendish Fileds (50)	-	-	-
+N	2041	1104	78	43	epic	Crypts of Chaos - Level 1 (60)	Crypts of Chaos - Level 1 (60)	-	-	-
+N	2041	1161	78	43	epic	Crypts of Chaos - Level 2 (60)	Crypts of Chaos - Level 2 (60)	-	-	-
+N	1332	1274	85	43	boss-advanced	*_BossArea Hrumt	*_BossArea Hrumt	-	-	0
+N	1261	1834	99	57	merchant	Suzail - Port	Suzail - Port	-	-	Main Cormyr Shop
+N	234	714	57	50	temple	Temple of Mask	Temple of Mask	-	-	-
+N	304	714	50	50	area	Secret Pass	Secret Pass	-	-	-
+N	943	1402	78	156	area	Crystal Grot	Crystal Grot	-	-	-
+N	815	339	135	50	obelisk	Spider's Wood - Safe Trails	Spider's Wood - Safe Trails	-	-	-
+N	822	1508	85	50	temple	Temple of Helm	Temple of Helm	-	-	-
+N	815	275	67	43	epic	Alien Lair 2 (60)	Alien Lair 2 (60)	-	-	-
+N	815	211	67	43	epic	Alien Lair 1 (60)	Alien Lair 1 (60)	-	-	-
+N	1126	197	71	50	city	Dragon Keep - City Core	Dragon Temple (Dragon Cult Faction City)	-	-	-
+N	1126	268	71	50	city	Dragon Keep - Approach	Dragon Temple - Approach	-	-	-
+N	978	268	120	50	area	The Warm Waterfall	The Warm Waterfall	-	-	-
+N	1219	268	71	71	area	Eastern Strom Horns - Rocky Path	Eastern Strom Horns - Rocky Path	-	-	-
+N	900	211	50	106	area	Eastern Strom Horns - Giants Camp (33)	Eastern Strom Horns - Giants Camp (33)	-	-	-
+N	1106	1749	128	57	area	Warmshores	Warmshores	Outpost - Dragon Cult	-	-
+N	1049	1621	71	99	area	Ancient King's Forest - Alligator Valley (30)	Ancient King's Forest - Alligator Valley (30)	-	-	-
+N	1318	232	71	71	area	Eastern Strom Horns - Alpine Lake	Eastern Strom Horns - Alpine Lake	-	-	-
+N	1049	1388	170	50	area	The Storm Horns - Kobold Tribes (15)	The Storm Horns - Kobold Tribes (15)	-	-	-
+N	1644	750	85	56	area	Plungepool - Lower Falls	Plungepool - Lower Falls	Outpost - Dragon Cult	-	-
+L	213	212	304	736	291	736
+L	43	213	368	721	354	721
+L	43	213	368	757	354	757
+L	40	204	397	587	397	566
+L	39	40	411	651	411	629
+L	43	44	411	764	411	778
+L	44	45	411	821	411	835
+L	45	181	411	877	411	892
+L	205	39	475	672	454	672
+L	41	43	475	736	454	736
+L	59	177	475	920	468	920	468	959	454	959
+L	15	178	506	410	506	381
+L	14	15	506	516	506	495
+L	201	40	510	608	489	608
+L	41	205	524	714	524	693
+L	42	41	524	778	524	757
+L	46	42	528	835	528	828	528	828	528	821
+L	201	205	539	629	539	651
+L	147	139	546	1189	567	1189
+L	147	140	546	1267	567	1267
+L	15	12	567	438	617	438
+L	58	59	567	920	546	920
+L	55	60	567	984	546	984
+L	55	153	567	1047	546	1047
+L	42	21	581	799	602	799
+L	13	14	588	541	567	541
+L	139	55	601	1083	601	1069
+L	38	205	602	672	581	672
+L	47	46	602	856	581	856
+L	140	139	602	1239	602	1210
+L	201	13	609	587	609	566
+L	139	145	638	1111	652	1111
+L	139	138	638	1178	651	1178	651	1203	666	1203
+L	141	135	638	1352	651	1352	651	1310	666	1310
+L	21	151	645	778	645	757
+L	12	13	652	495	652	516
+L	8	179	656	275	656	254
+L	7	8	656	339	656	317
+L	12	7	656	410	656	388
+L	54	58	666	913	659	913	659	892	602	892	602	899
+L	54	55	666	969	638	969
+L	135	140	666	1267	638	1267
+L	13	16	673	566	673	587
+L	145	200	691	1090	691	1069
+L	8	9	694	296	723	296
+L	7	6	694	364	723	364
+L	54	47	695	899	695	892	673	892	673	877
+L	20	21	709	799	687	799
+L	56	47	709	856	687	856
+L	17	38	715	672	694	672
+L	5	12	723	431	694	431
+L	5	13	723	523	709	523	709	530	694	530
+L	11	13	723	558	694	558
+L	56	20	723	835	723	821
+L	19	20	730	764	730	778
+L	145	146	730	1111	744	1111
+L	135	138	730	1254	730	1239
+L	197	135	737	1366	737	1325
+L	5	6	751	403	751	388
+L	11	17	751	643	751	658
+L	9	10	758	275	758	254
+L	6	9	758	339	758	317
+L	202	54	765	1005	765	984
+L	146	202	765	1090	765	1069
+L	138	146	765	1168	765	1140
+L	20	19	772	778	772	764
+L	5	2	787	509	808	509
+L	20	22	787	792	808	792
+L	9	217	794	296	815	296
+L	197	143	794	1394	807	1394	807	1395	822	1395
+L	3	5	808	424	787	424
+L	203	11	808	566	787	566
+L	53	54	808	927	787	927
+L	17	19	810	707	810	714	774	714	774	721
+L	215	6	815	364	794	364
+L	17	203	822	658	822	643
+L	134	135	822	1267	794	1267
+L	203	2	836	544	836	530
+L	136	138	836	1196	794	1196
+L	142	134	843	1303	843	1281
+L	217	218	849	275	849	254
+L	23	17	850	679	829	679
+L	53	150	850	899	850	877
+L	136	137	865	1168	865	1140
+L	143	144	865	1423	865	1444
+L	142	143	868	1359	868	1380
+L	215	3	879	388	879	403
+L	2	3	879	473	879	459
+L	223	218	900	232	882	232
+L	22	23	900	764	900	743
+L	134	136	882	1232	882	1210
+L	143	214	907	1409	921	1409	921	1423	943	1423
+L	216	214	907	1529	943	1529
+L	215	223	921	339	921	317
+L	18	2	921	544	921	530
+L	23	18	921	658	921	643
+L	52	53	921	927	893	927
+L	119	152	921	984	907	984
+L	137	116	928	1111	950	1111
+L	22	57	935	814	935	835
+L	119	120	943	1005	943	1019
+L	223	221	950	296	978	296
+L	215	4	950	353	978	353
+L	23	25	950	686	971	686
+L	23	24	950	729	956	729	956	757	971	757
+L	0	2	971	533	964	533	964	516	950	516
+L	1	3	974	424	950	424
+L	132	134	1036	1282	1036	1288	876	1288	876	1282
+L	115	116	999	1161	999	1140
+L	25	0	1006	594	1006	573
+L	116	118	1006	1090	1006	1069
+L	51	52	1020	906	1007	906	1007	916	992	916
+L	132	115	1020	1232	1020	1210
+L	148	149	1020	1338	1049	1338
+L	214	227	1020	1423	1034	1423	1034	1409	1049	1409
+L	116	117	1028	1111	1042	1111
+L	1	4	1043	410	1043	388
+L	0	1	1043	509	1043	488
+L	25	27	1049	615	1084	615
+L	25	26	1049	692	1063	692
+L	118	113	1049	1019	1049	1005
+L	107	214	1049	1565	1035	1565	1035	1529	1020	1529
+L	117	118	1077	1090	1077	1069
+L	149	114	1084	1310	1084	1296	1152	1296	1152	1281
+L	107	108	1084	1536	1084	1508
+L	225	107	1084	1621	1084	1593
+L	24	26	1091	736	1091	714
+L	113	119	1091	962	1098	962	1098	949	957	949	957	962
+L	221	220	1098	303	1126	303
+L	111	115	1106	1186	1063	1186
+L	114	132	1106	1253	1072	1253
+L	34	48	1120	835	1091	835
+L	34	51	1120	906	1091	906
+L	112	113	1120	977	1091	977
+L	149	154	1120	1338	1148	1338
+L	26	33	1127	693	1141	693
+L	224	225	1127	1749	1127	1735	1084	1735	1084	1721
+L	27	0	1148	594	1148	573
+L	112	34	1155	955	1155	927
+L	111	114	1155	1210	1155	1232
+L	220	219	1162	268	1162	247
+L	27	33	1162	643	1162	665
+L	110	112	1162	1026	1162	1005
+L	111	110	1162	1161	1162	1132
+L	105	107	1162	1529	1149	1529	1149	1565	1143	1565	1140	1562	1137	1565	1120	1565
+L	33	34	1169	778	1169	792	1155	792	1155	806
+L	194	227	1176	1621	1176	1608	1140	1608	1140	1437
+L	34	49	1191	835	1204	835	1204	842	1219	842
+L	34	35	1191	906	1219	906
+L	110	37	1191	1040	1233	1040
+L	110	100	1191	1111	1240	1111
+L	0	28	1198	544	1233	544
+L	27	206	1198	619	1204	619	1204	633	1219	633
+L	114	99	1205	1260	1240	1260
+L	222	220	1219	303	1197	303
+L	30	1	1219	374	1123	374	1123	425	1109	425
+L	30	31	1219	445	1191	445
+L	154	102	1219	1338	1232	1338	1232	1350	1247	1350
+L	37	112	1233	977	1191	977
+L	102	227	1247	1409	1219	1409
+L	30	222	1254	361	1254	339
+L	28	30	1254	523	1254	502
+L	156	206	1254	686	1254	665
+L	103	105	1261	1529	1233	1529
+L	189	194	1261	1650	1248	1650	1248	1692	1233	1692
+L	106	224	1261	1777	1233	1777
+L	28	29	1266	580	1266	593	1346	593	1346	608
+L	99	100	1272	1204	1272	1182
+L	37	100	1276	1054	1276	1076
+L	49	50	1283	806	1283	800	1297	800	1297	771	1290	771
+L	222	226	1290	289	1303	289	1303	275	1318	275
+L	30	32	1290	392	1303	392	1303	374	1318	374
+L	206	29	1290	643	1318	643
+L	35	36	1290	899	1303	899	1303	842	1318	842
+L	37	155	1304	1033	1332	1033
+L	100	101	1304	1104	1332	1104
+L	102	99	1304	1338	1304	1324	1276	1324	1276	1303
+L	103	189	1304	1593	1304	1621
+L	189	106	1311	1721	1311	1749
+L	211	106	1311	1834	1311	1821	1311	1821	1311	1806
+L	102	103	1318	1437	1318	1466
+L	97	100	1332	1161	1319	1161	1319	1161	1304	1161
+L	95	99	1332	1232	1319	1232	1319	1267	1304	1267
+L	29	36	1346	750	1346	771
+L	36	37	1346	913	1346	942	1268	942	1268	955
+L	103	104	1361	1508	1403	1508
+L	189	186	1361	1692	1389	1692
+L	106	109	1361	1777	1389	1777
+L	161	162	1375	955	1375	942	1439	942	1439	927
+L	155	161	1375	1012	1375	984
+L	101	155	1375	1076	1375	1054
+L	101	97	1375	1118	1375	1140
+L	95	97	1375	1210	1375	1182
+L	210	95	1375	1274	1375	1253
+L	102	94	1375	1380	1446	1380
+L	226	195	1389	261	1417	261
+L	32	195	1389	332	1402	332	1417	332
+L	190	189	1389	1614	1375	1614	1375	1650	1361	1650
+L	155	164	1396	1012	1396	997	1446	997	1446	984
+L	28	171	1403	551	1432	551
+L	76	29	1403	669	1390	669	1390	643	1375	643
+L	133	36	1403	764	1390	764	1390	799	1375	799
+L	124	125	1417	403	1404	403	1404	480	1389	480
+L	155	160	1417	1033	1446	1033
+L	101	157	1417	1097	1446	1097
+L	97	98	1417	1161	1431	1161	1431	1182	1446	1182
+L	186	190	1432	1678	1432	1650
+L	133	163	1439	814	1439	828
+L	162	163	1439	884	1439	870
+L	94	95	1446	1331	1432	1331	1432	1232	1417	1232
+L	104	94	1453	1437	1453	1424	1502	1424	1502	1395
+L	195	180	1460	232	1460	204
+L	124	195	1460	374	1460	346
+L	123	124	1460	459	1460	431
+L	163	166	1474	849	1488	849
+L	162	165	1474	913	1524	913
+L	76	69	1488	707	1524	707
+L	190	191	1488	1607	1531	1607
+L	186	188	1488	1692	1531	1692
+L	124	126	1502	393	1531	393
+L	124	127	1502	412	1516	412	1516	459	1531	459
+L	171	123	1502	530	1502	517	1460	517	1460	502
+L	164	160	1502	984	1502	1012
+L	157	98	1502	1118	1502	1154
+L	94	96	1502	1310	1502	1281
+L	104	192	1502	1522	1531	1522
+L	71	133	1524	785	1488	785
+L	196	195	1531	325	1502	325
+L	160	165	1531	1012	1531	998	1553	998	1553	941
+L	196	122	1559	303	1559	289
+L	160	81	1559	1033	1573	1033	1573	1005	1587	1005
+L	98	85	1559	1182	1573	1182	1573	1182	1587	1182
+L	192	193	1570	1494	1570	1466
+L	126	196	1573	374	1573	346
+L	68	171	1573	608	1573	587
+L	68	69	1573	665	1573	686
+L	69	71	1573	728	1573	750
+L	191	192	1578	1579	1578	1551
+L	165	71	1580	884	1580	871	1580	871	1580	814
+L	94	91	1602	1352	1644	1352
+L	188	187	1602	1685	1615	1685	1615	1660	1630	1660
+L	192	182	1609	1522	1622	1522	1622	1487	1637	1487
+L	191	185	1609	1607	1622	1607	1622	1579	1637	1579
+L	196	199	1616	303	1616	289
+L	171	61	1616	558	1629	558	1629	495	1644	495
+L	69	70	1616	707	1644	707
+L	71	72	1616	782	1629	782	1629	849	1644	849
+L	81	165	1616	969	1616	956	1594	956	1594	941
+L	81	84	1637	1040	1637	1069
+L	84	85	1637	1125	1637	1154
+L	85	121	1637	1210	1637	1239
+L	187	185	1665	1636	1665	1607
+L	64	196	1672	381	1659	381	1659	325	1644	325
+L	70	77	1687	672	1687	651
+L	228	70	1687	750	1687	728
+L	228	72	1687	806	1687	821
+L	72	82	1687	941	1687	955	1772	955	1772	969
+L	81	82	1687	1005	1729	1005
+L	182	185	1701	1522	1701	1551
+L	182	91	1715	1451	1715	1409
+L	66	67	1722	247	1722	232
+L	65	66	1722	303	1722	289
+L	64	65	1722	360	1722	346
+L	61	63	1729	448	1743	448	1743	473	1757	473
+L	61	62	1729	511	1743	511	1743	530	1757	530
+L	77	175	1729	622	1750	622
+L	70	78	1729	700	1736	700	1736	718	1750	718
+L	72	73	1729	913	1750	913
+L	83	84	1729	1097	1687	1097
+L	93	85	1729	1182	1687	1182
+L	75	72	1750	814	1744	814	1744	849	1729	849
+L	82	83	1772	1040	1772	1069
+L	93	83	1772	1140	1772	1125
+L	92	93	1772	1253	1772	1239
+L	91	92	1772	1324	1772	1310
+L	182	183	1772	1480	1800	1480
+L	62	63	1786	502	1786	488
+L	175	62	1793	587	1793	573	1821	573	1821	558
+L	78	175	1793	686	1793	672
+L	74	75	1793	842	1793	828
+L	73	74	1793	899	1793	884
+L	63	64	1794	431	1794	417	1722	417	1722	403
+L	82	87	1814	1005	1857	1005
+L	83	86	1814	1097	1857	1097
+L	93	89	1814	1196	1857	1196
+L	169	185	1814	1565	1801	1565	1801	1579	1772	1579
+L	63	128	1828	431	1828	403
+L	74	172	1835	863	1857	863
+L	63	207	1843	459	1864	459
+L	128	129	1857	403	1857	416	1913	416	1913	403
+L	184	92	1857	1295	1814	1295
+L	184	91	1857	1380	1843	1380	1843	1366	1814	1366
+L	169	183	1864	1536	1864	1508
+L	168	169	1864	1621	1864	1593
+L	131	130	1871	312	1885	312
+L	174	175	1871	665	1857	665	1857	629	1835	629
+L	130	131	1885	337	1871	337
+L	62	173	1885	530	1913	530
+L	86	87	1892	1069	1892	1040
+L	172	174	1899	785	1899	743
+L	183	184	1899	1451	1899	1409
+L	174	173	1906	587	1906	573	1963	573	1963	558
+L	129	130	1920	360	1920	346
+L	172	79	1928	863	1941	863	1941	899	1956	899
+L	89	167	1928	1225	1942	1225
+L	184	198	1928	1310	1942	1310
+L	174	176	1942	665	1955	665	1955	629	1984	629
+L	87	172	1942	969	1942	956	1892	956	1892	941
+L	88	89	1963	1111	1963	1125	1891	1125	1891	1140
+L	87	88	1977	1040	1977	1069
+L	79	80	1991	870	1991	842
+L	88	90	1998	1111	1998	1140
+L	173	159	2013	530	2041	530
+L	80	170	2027	800	2034	800	2034	814	2048	814
+L	88	208	2027	1090	2080	1090	2080	1104
+L	176	159	2069	601	2069	558
+L	208	209	2080	1147	2080	1161
+L	159	158	2112	530	2140	530
+N	915	1232	70	50	merchant	The Storm Horns - Mystery Hollow	Mystery Hollow	-	-	Pagan
+L	134	229	900	1257	915	1257
