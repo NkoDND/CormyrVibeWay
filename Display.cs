@@ -12,8 +12,9 @@ using System.Reflection;
 [assembly: AssemblyTitle(NwnParty.Ui.AppName)]
 [assembly: AssemblyProduct(NwnParty.Ui.AppName)]
 [assembly: AssemblyDescription("Cormyr map and navigation for Neverwinter Nights: Enhanced Edition")]
-[assembly: AssemblyVersion("1.12.1.0")]
-[assembly: AssemblyFileVersion("1.12.1.0")]
+[assembly: AssemblyVersion("1.14.6.0")]
+[assembly: AssemblyFileVersion("1.14.6.0")]
+[assembly: AssemblyInformationalVersion("1.14.6")]
 
 namespace NwnParty
 {
@@ -22,9 +23,9 @@ namespace NwnParty
         public static Bitmap Make(string text,float scale,bool map,int limit,int fontSize)
         {
             using (var font=new Font("Segoe UI",scale*fontSize,FontStyle.Bold,GraphicsUnit.Pixel))
-            using (var brush=new SolidBrush(map?Color.FromArgb(153,255,231):Color.FromArgb(255,222,152)))
+            using (var brush=new SolidBrush(map?AtlasStyle.Jade:AtlasStyle.Ivory))
             using (var outline=new Pen(Color.FromArgb(90,brush.Color),1))
-            using (var background=new SolidBrush(Color.FromArgb(212,9,15,23)))
+            using (var background=new SolidBrush(Color.FromArgb(226,AtlasStyle.Ink)))
             using (var format=new StringFormat {Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,
                 FormatFlags=StringFormatFlags.NoWrap,Trimming=StringTrimming.EllipsisCharacter})
             {
@@ -72,6 +73,7 @@ namespace NwnParty
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
         readonly List<LabelWindow> windows=new List<LabelWindow>();
         readonly List<Rectangle> taken=new List<Rectangle>();
+        readonly List<Caption> captions=new List<Caption>(8);
         readonly Timer timer=new Timer();
         readonly NotifyIcon tray=new NotifyIcon();
         readonly AtlasWindow atlas;
@@ -98,7 +100,7 @@ namespace NwnParty
             mapFont=fonts.CreateMenu(true,SaveFailed);
             areaFont=fonts.CreateMenu(false,SaveFailed);
             menu.Items.AddRange(new ToolStripItem[]{atlas.MenuItem,atlas.TravelSettings,atlas.SymbolSettings,new ToolStripSeparator(),map,area,new ToolStripSeparator(),
-                mapFont,areaFont,new ToolStripSeparator()});
+                atlas.ScaleMenu,atlas.FontMenu,atlas.LabelSizeMenu,mapFont,areaFont,new ToolStripSeparator()});
             menu.Items.Add("Язык / Language…",null,delegate {
                 bool old=Ui.English;
                 language.Choose();
@@ -140,6 +142,11 @@ namespace NwnParty
             if (tray.Text!=value) tray.Text=value;
         }
 
+        static bool Free(Rectangle rect,List<Rectangle> occupied)
+        {
+            foreach(var other in occupied) if (other.IntersectsWith(rect)) return false;
+            return true;
+        }
         internal static Rectangle Position(Caption c,Size size,List<Rectangle> used,float s)
         {
             int gap=c.OnMap?(int)Math.Round(6*s):3;
@@ -150,17 +157,16 @@ namespace NwnParty
             for(int step=0;step<1+used.Count;step++)
             {
                 int dy=gap+step*(size.Height+1);
-                foreach(int top in new[]{c.Anchor.Y-size.Height-dy,c.Anchor.Y+dy})
-                {
-                    var r=new Rectangle(x,top,size.Width,size.Height);
-                    if (c.Bounds.Contains(r) && !used.Exists(other=>other.IntersectsWith(r))) return r;
-                }
+                var r=new Rectangle(x,c.Anchor.Y-size.Height-dy,size.Width,size.Height);
+                if (c.Bounds.Contains(r) && Free(r,used)) return r;
+                r.Y=c.Anchor.Y+dy;
+                if (c.Bounds.Contains(r) && Free(r,used)) return r;
             }
             // Dense clusters can spill over the map edge, but remain inside the game.
             for(int step=0;step<=used.Count;step++)
             {
                 var r=new Rectangle(c.Bounds.Right+2,Math.Max(0,y)+step*(size.Height+1),size.Width,size.Height);
-                if (!used.Exists(other=>other.IntersectsWith(r))) return r;
+                if (Free(r,used)) return r;
             }
             return Rectangle.Empty;
         }
@@ -175,6 +181,7 @@ namespace NwnParty
             otherApp=0;
             foreach (var w in windows) w.Dispose();
             windows.Clear();
+            captions.Clear();
         }
         bool AnotherClient(int pid)
         {
@@ -218,7 +225,7 @@ namespace NwnParty
                     pid=owner;
                     atlas.LeaveForeground();
                 }
-                if (pid!=previous) { Reset(); previous=pid; retry=0; }
+                if (pid!=previous) { timer.Interval=50; Reset(); previous=pid; retry=0; }
                 if (pid<=0 || now<retry) return;
                 if (IsIconic(hwnd) || !IsWindowVisible(hwnd))
                 {
@@ -238,13 +245,15 @@ namespace NwnParty
                     {
                         if (!String.Equals(proc.ProcessName,"nwmain",StringComparison.OrdinalIgnoreCase))
                         {
-                            // Foreground switches still get checked every tick.
-                            // An unchanged non-game process needs no map cleanup.
+                            // No attached game and no active hotkeys. Restore the
+                            // normal cadence as soon as the foreground PID changes.
+                            timer.Interval=200;
                             retry=clock.ElapsedMilliseconds+15000;
                             Status(Ui.T("Ожидание игры","Waiting for the game"));
                             return;
                         }
                         party=new Party(proc);
+                        timer.Interval=50;
                         retry=0;
                     }
                 }
@@ -254,7 +263,8 @@ namespace NwnParty
                     client.Width<320 || client.Height<240) { atlas.Detach(); return; }
                 clientWindow=hwnd;
                 var sample=atlas.BeginFrame(hwnd,now,party,!background);
-                var all=party.Frame(client.Size,!background && map.Checked,!background && area.Checked,sample,atlas.Opened || crown.Pending);
+                var all=party.Frame(client.Size,!background && map.Checked,!background && area.Checked,
+                    sample,atlas.Opened || crown.Pending,captions);
                 if (!background && GetForegroundWindow()!=hwnd) { atlas.LeaveForeground(); return; }
                 atlas.Present(sample,origin,client.Size,party,now);
                 if (background || GetForegroundWindow()!=hwnd) return;

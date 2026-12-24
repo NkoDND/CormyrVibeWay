@@ -66,10 +66,7 @@ namespace NwnParty
 
     internal sealed class LanguageDialog : Form
     {
-        static readonly Color Ink=Color.FromArgb(11,20,31),Panel=Color.FromArgb(27,44,62),
-            Light=Color.FromArgb(235,243,250),Muted=Color.FromArgb(176,197,217),Mint=Color.FromArgb(88,230,193);
-        readonly Font body=new Font("Segoe UI",10),title=new Font("Segoe UI",15,FontStyle.Bold),
-            choice=new Font("Segoe UI",12,FontStyle.Bold);
+        readonly Font body=new Font("Segoe UI",10),choice=new Font("Segoe UI",12,FontStyle.Bold);
         readonly CheckBox skip;
         readonly Icon compass;
         internal bool English {get; private set;}
@@ -85,25 +82,21 @@ namespace NwnParty
             StartPosition=FormStartPosition.CenterScreen;
             AutoScaleDimensions=new SizeF(96,96);
             AutoScaleMode=AutoScaleMode.Dpi;
-            BackColor=Ink;
+            BackColor=AtlasStyle.Ink;
             Font=body;
-            ClientSize=new Size(424,202);
+            ClientSize=new Size(480,167);
             compass=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             if (compass!=null) Icon=compass;
-            var heading=new Label {Text="Выберите язык",ForeColor=Light,Font=title,
-                TextAlign=ContentAlignment.MiddleLeft};
-            var subtitle=new Label {Text="Choose a language",ForeColor=Muted,Font=body,
+            var heading=new Label {Text="Выберите язык    /    Choose a language",ForeColor=AtlasStyle.Text,
                 TextAlign=ContentAlignment.MiddleLeft};
             Controls.Add(heading);
-            Controls.Add(subtitle);
-            heading.SetBounds(21,14,380,31);
-            subtitle.SetBounds(23,46,378,23);
-            var ru=AddChoice(false,"Русский",24);
-            var en=AddChoice(true,"English",218);
-            skip=new CheckBox {Text="Больше не спрашивать  /  Don’t ask again",ForeColor=Muted,
+            heading.SetBounds(23,10,430,33);
+            var ru=AddChoice(false,"Русский",26);
+            var en=AddChoice(true,"English",247);
+            skip=new AtlasCheck {Text="Больше не спрашивать  /  Don’t ask again",ForeColor=AtlasStyle.Muted,
                 Font=body,Checked=skipPrompt,TabIndex=2};
             Controls.Add(skip);
-            skip.SetBounds(24,146,380,34);
+            skip.SetBounds(26,113,428,34);
             var selected=english?en:ru;
             AcceptButton=selected;
             ActiveControl=selected;
@@ -112,19 +105,19 @@ namespace NwnParty
 
         Button AddChoice(bool english,string text,int x)
         {
-            var button=new Button {Text=text,Font=choice,
+            var button=new AtlasButton {Text=text,Font=choice,
                 FlatStyle=FlatStyle.Flat,UseVisualStyleBackColor=false,TabIndex=english?1:0};
             Action update=delegate {
                 bool focus=button.Focused || (!ContainsFocus && English==english);
-                button.BackColor=focus?Mint:Panel;
-                button.ForeColor=focus?Ink:Light;
-                button.FlatAppearance.BorderColor=focus?Mint:Color.FromArgb(62,86,109);
+                button.BackColor=focus?AtlasStyle.Ivory:AtlasStyle.Paper;
+                button.ForeColor=focus?AtlasStyle.Ink:AtlasStyle.Text;
+                button.FlatAppearance.BorderColor=focus?AtlasStyle.Brass:AtlasStyle.Steel;
             };
             button.GotFocus+=delegate { update(); };
             button.LostFocus+=delegate { update(); };
             button.Click+=delegate { English=english; DialogResult=DialogResult.OK; };
             Controls.Add(button);
-            button.SetBounds(x,84,182,48);
+            button.SetBounds(x,52,207,48);
             update();
             return button;
         }
@@ -134,7 +127,7 @@ namespace NwnParty
             base.Dispose(disposing);
             if (disposing)
             {
-                title.Dispose(); choice.Dispose(); body.Dispose();
+                choice.Dispose(); body.Dispose();
                 if (compass!=null) compass.Dispose();
             }
         }

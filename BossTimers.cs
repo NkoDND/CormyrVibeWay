@@ -97,12 +97,20 @@ namespace NwnParty
 
     internal sealed class BossTimers
     {
+        internal const string Heading="Bosses cooldowns";
+        internal sealed class Report
+        {
+            internal readonly List<BossRow> Rows=new List<BossRow>();
+            internal int Known;
+            internal DateTime Received;
+        }
         static readonly Regex whitespace=new Regex(@"\s+",RegexOptions.Compiled);
         static readonly Regex status=new Regex(
             @" - (?<name>[^:]{1,72}?) status: *(?:(?<possible>possibl[ey] )?(?<ready>ready!)|not ready! *~? *(?<min>\d{1,5}) *minute(?:\(s\)|s)? +left)",
             RegexOptions.IgnoreCase|RegexOptions.CultureInvariant|RegexOptions.Compiled);
         internal List<BossRow> Rows {get; private set;}
         internal DateTime Received {get; private set;}
+        internal int Known {get; private set;}
         internal string Notice="";
         internal BossTimers()
         {
@@ -110,12 +118,12 @@ namespace NwnParty
             foreach(var boss in BossInfo.All) Rows.Add(new BossRow(boss,null,DateTime.MinValue));
         }
 
-        internal bool Accept(string block,DateTime received)
+        internal static Report Parse(string block,DateTime received)
         {
-            if (String.IsNullOrEmpty(block)) return false;
+            if (String.IsNullOrEmpty(block)) return null;
             string text=whitespace.Replace(block," ");
-            int heading=text.LastIndexOf("Bosses cooldowns",StringComparison.OrdinalIgnoreCase);
-            if (heading<0) return false;
+            int heading=text.LastIndexOf(Heading,StringComparison.OrdinalIgnoreCase);
+            if (heading<0) return null;
             var found=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
             foreach(Match m in status.Matches(text,heading))
             {
@@ -126,11 +134,10 @@ namespace NwnParty
                 else if (!Int32.TryParse(m.Groups["min"].Value,out min)) continue;
                 found[name]=min;
             }
-            // Northen Chief closes the report. Don't mix the head of one reply with the
-            // tail of another. A new status on one boss shouldn't hide the rest of the list.
-            if (!found.ContainsKey("Northen Chief") && !found.ContainsKey("Northern Chief")) return false;
-            var rows=new List<BossRow>();
-            int recognized=0;
+            // Only the latest heading contributes. A missing boss is unknown,
+            // never a status carried over from a previous server reply.
+            if (found.Count==0) return null;
+            var report=new Report {Received=received};
             foreach(var boss in BossInfo.All)
             {
                 int minutes;
@@ -138,16 +145,29 @@ namespace NwnParty
                 if (!known)
                     foreach(string alias in boss.Aliases)
                         if (found.TryGetValue(alias,out minutes)) { known=true; break; }
-                if (known) recognized++;
-                rows.Add(new BossRow(boss,known?(int?)minutes:null,received));
+                if (known) report.Known++;
+                report.Rows.Add(new BossRow(boss,known?(int?)minutes:null,received));
             }
-            if (recognized<19) return false;
-            rows.Sort(delegate(BossRow a,BossRow b) {
+            return report.Known==0?null:report;
+        }
+
+        internal bool Accept(string block,DateTime received)
+        {
+            return Publish(Parse(block,received));
+        }
+
+        internal bool Publish(Report report)
+        {
+            // Both panes can contain the same reply. Do not let a delayed
+            // fragment replace a newer or more complete observation.
+            if (report==null || report.Received<Received ||
+                (report.Received==Received && report.Known<Known)) return false;
+            report.Rows.Sort(delegate(BossRow a,BossRow b) {
                 int byTime=(a.Minutes??Int32.MaxValue).CompareTo(b.Minutes??Int32.MaxValue);
                 return byTime!=0 ? byTime : StringComparer.OrdinalIgnoreCase.Compare(a.Name,b.Name);
             });
-            Rows=rows; Received=received;
-            Notice=recognized==rows.Count?"":Ui.T("Получено ","Received ")+recognized+Ui.T(" из "," of ")+rows.Count+Ui.T(" статусов. Прочерк означает, что данных нет."," statuses. Missing entries show a dash.");
+            Rows=report.Rows; Received=report.Received; Known=report.Known;
+            Notice=report.Known==Rows.Count?"":Ui.T("Получено ","Received ")+report.Known+Ui.T(" из "," of ")+Rows.Count+Ui.T(" статусов. Прочерк означает, что данных нет."," statuses. Missing entries show a dash.");
             return true;
         }
     }
@@ -160,6 +180,55 @@ namespace NwnParty
         internal readonly PvpLog Pvp=new PvpLog();
         internal DateTime LastPoll;
         internal int Count;
+        BossTimers.Report pending;
+        DateTime started,settle;
+        int headingOffset=-1,published;
+
+        // Last stays before the heading while NWN adds rows. Delivered keeps
+        // pings and kills independent. Only parsed statuses survive a poll.
+        internal bool ReportChanged(BossTimers timers,string block,DateTime now)
+        {
+            int heading=block.LastIndexOf(BossTimers.Heading,StringComparison.OrdinalIgnoreCase);
+            if (heading<0)
+            {
+                ResetReply();
+                return false;
+            }
+            if (headingOffset!=heading)
+            {
+                headingOffset=heading;
+                started=now;
+                pending=null;
+                published=0;
+            }
+            var report=BossTimers.Parse(block,started);
+            if (report!=null && report.Known>published && (pending==null || report.Known>pending.Known))
+            {
+                settle=now.AddMilliseconds(400);
+                pending=report;
+            }
+            return FlushReply(timers,now);
+        }
+
+        internal bool FlushReply(BossTimers timers,DateTime now)
+        {
+            if (headingOffset<0) return false;
+            // A full list is ready immediately. Show a shortened one after
+            // a quiet interval but keep its anchor briefly for late rows.
+            bool done=now>=started.AddSeconds(2) || (pending!=null && pending.Known==pending.Rows.Count);
+            if (!done && (pending==null || now<settle)) return false;
+            var report=pending;
+            if (done) ResetReply();
+            else { published=report.Known; pending=null; }
+            return timers.Publish(report);
+        }
+
+        internal void ResetReply()
+        {
+            Last=Delivered;
+            pending=null;
+            headingOffset=-1;
+        }
     }
 
     internal enum PromptState { Blocked, Closed, Empty, Command }
@@ -177,7 +246,12 @@ namespace NwnParty
         internal bool Active {get {return phase!=Phase.Idle;}}
         internal bool Begin(IntPtr game,long now)
         {
-            if (Active || game==IntPtr.Zero || now<allowAfter) return false;
+            if (Active || game==IntPtr.Zero) return false;
+            if (now<allowAfter)
+            {
+                Timers.Notice=Ui.T("Между запросами !boss должно пройти 3 секунды.","Wait at least 3 seconds between !boss requests.");
+                return false;
+            }
             allowAfter=now+3000;
             target=game; phase=Phase.Start; deadline=now+1200;
             Timers.Notice=Ui.T("Запрашиваю !boss…","Requesting !boss…");
@@ -290,21 +364,22 @@ namespace NwnParty
                 long tail=count==0?0:P(list+(count-1)*8);
                 bool freshPane=cursor.Initialized && now-cursor.LastPoll<TimeSpan.FromMinutes(5);
                 cursor.LastPoll=now;
-                if (cursor.Initialized && tail==cursor.Last && count==cursor.Count) return false;
+                if (cursor.Initialized && tail==cursor.Delivered && count==cursor.Count)
+                    return cursor.FlushReply(timers,now);
                 // A background client may receive a point before it is first focused.
                 // Points carry UTC times. Never start !boss timers from old scrollback.
                 bool initial=!cursor.Initialized;
                 if (count==0 || (initial && !events.Grouped))
                 {
                     cursor.Pvp.Reset();
-                    cursor.Initialized=true; cursor.Last=cursor.Delivered=tail; cursor.Count=count;
+                    cursor.Initialized=true; cursor.Delivered=tail; cursor.Count=count;
+                    cursor.ResetReply();
                     return false;
                 }
                 int n=Math.Min(count,220);
                 byte[] items=Bytes(list+8*(count-n),8*n);
                 int start=initial?0:n;
                 while(start>0 && BitConverter.ToInt64(items,(start-1)*8)!=cursor.Last) start--;
-                bool accepted=false;
                 // Read a few preceding rows in case NWN split the point across
                 // frames. Only a new final row may complete an incoming point.
                 bool timersAllowed=!initial && (start>0 || cursor.Last==0);
@@ -330,15 +405,8 @@ namespace NwnParty
                 else cursor.Pvp.Reset();
                 cursor.Delivered=tail;
                 cursor.Initialized=true;
-                string lines=block.ToString();
-                if (lines.IndexOf("Bosses cooldowns",StringComparison.OrdinalIgnoreCase)>=0)
-                {
-                    accepted=timers.Accept(lines,now);
-                    // The renderer can still be appending wrapped lines. Revisit only when the tail changes.
-                    if (!accepted && n-start<210) { cursor.Count=count; return false; }
-                }
-                cursor.Last=tail; cursor.Count=count;
-                return accepted;
+                cursor.Count=count;
+                return cursor.ReportChanged(timers,block.ToString(),now);
             }
             catch(EndOfStreamException) { return false; }
         }

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="158" height="38" viewBox="0 0 158 38" role="img" aria-label="Download EXE">
+  <rect x=".5" y=".5" width="157" height="37" rx="6" fill="#18783c" stroke="#146332"/>
+  <path fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M22 10v12m-5-5 5 5 5-5M14 22v4q0 1 1 1h14q1 0 1-1v-4"/>
+  <text x="92" y="24" fill="#fff" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="bold" text-anchor="middle">Download EXE</text>
+</svg>

@@ -76,53 +76,47 @@ namespace NwnParty
         internal bool CanJump(Faction faction)
         {
             if ((Options&Travel.Temples)!=0 || ((Options&Travel.Castle)!=0 && faction!=Faction.None)) return true;
-            foreach(var gate in stargates) if (GateAllowed(gate)) return true;
+            foreach(var gate in stargates) if (GateEnabled(gate.Stargate-1)) return true;
             if ((Options&Travel.Leader)!=0)
-                foreach(var ally in allies) if (AllyAvailable(ally)) return true;
+                foreach(var ally in allies) if (AllyAvailable(ally,Options)) return true;
             return false;
         }
 
         internal bool GateEnabled(int index) {return (Options&GateOptions[index])!=0;}
 
-        bool GateAllowed(Step step)
+        static bool AllyAvailable(Step step,Travel options)
         {
-            // J slots can be empty or share a destination. Always use the actual slot number.
-            return GateEnabled(step.Stargate-1);
-        }
-
-        bool AllyAvailable(Step step)
-        {
-            return !step.Place.IsHub || (Options&step.Place.HubTravel)!=0;
+            return !step.Place.IsHub || (options&step.Place.HubTravel)!=0;
         }
 
         // Like J, all potions are usable from the origin. A shortest route
         // never needs to walk to a different area before using one.
-        List<Step> FirstJumps(Faction faction,string preferred)
+        List<Step> FirstJumps(Faction faction,string preferred,Travel options)
         {
-            if (Options==Travel.Default) return stargates;
+            if (options==Travel.Default) return stargates;
             jumps.Clear();
             foreach(var gate in stargates)
-                if (GateAllowed(gate)) jumps.Add(gate);
-            if ((Options&Travel.Leader)!=0 && preferred!=null)
+                if ((options&GateOptions[gate.Stargate-1])!=0) jumps.Add(gate);
+            if ((options&Travel.Leader)!=0 && preferred!=null)
                 foreach(var ally in allies)
-                    if (ally.Ally==preferred && AllyAvailable(ally)) jumps.Add(ally);
-            if ((Options&Travel.Castle)!=0 && faction!=Faction.None)
+                    if (ally.Ally==preferred && AllyAvailable(ally,options)) jumps.Add(ally);
+            if ((options&Travel.Castle)!=0 && faction!=Faction.None)
                 jumps.Add(castleSteps[(int)faction]);
             for(int i=0;i<Temples.Length;i++)
-                if ((Options&Temples[i])!=0) jumps.Add(templeSteps[i]);
-            if ((Options&Travel.Leader)!=0)
+                if ((options&Temples[i])!=0) jumps.Add(templeSteps[i]);
+            if ((options&Travel.Leader)!=0)
                 foreach(var ally in allies)
-                    if (ally.Ally!=preferred && AllyAvailable(ally)) jumps.Add(ally);
+                    if (ally.Ally!=preferred && AllyAvailable(ally,options)) jumps.Add(ally);
             return jumps;
         }
 
-        bool Allows(Site from,Step link,Faction faction)
+        bool Allows(Site from,Step link,Faction faction,Travel options)
         {
             if (link.Via==Move.Portal)
-                return (Options&Travel.FactionPortal)!=0 && faction!=Faction.None && from.Owner==faction;
+                return (options&Travel.FactionPortal)!=0 && faction!=Faction.None && from.Owner==faction;
             // Do not trap a player already inside a disabled hub.
             if (link.Via==Move.Enter)
-                return (Options&link.Place.HubTravel)!=0;
+                return (options&link.Place.HubTravel)!=0;
             return true;
         }
     }
@@ -134,6 +128,7 @@ namespace NwnParty
             var old=Map.Options;
             if (!Map.SetOptions(value)) return;
             if (((old^Map.Options)&Travel.Stargates)!=0) RefreshGateLabels();
+            selectedExtra=Travel.None;
             if (Goal!=null) Recalculate();
         }
     }

@@ -118,9 +118,8 @@ namespace NwnParty
 
     internal sealed class ShortcutDialog : Form
     {
-        static readonly Color Ink=Color.FromArgb(11,20,31),Panel=Color.FromArgb(27,44,62),
-            TextColor=Color.FromArgb(235,243,250),Muted=Color.FromArgb(174,194,214),
-            Mint=Color.FromArgb(88,230,193),Warning=Color.FromArgb(255,209,127);
+        static readonly Color Ink=AtlasStyle.Ink,Panel=AtlasStyle.Paper,TextColor=AtlasStyle.Text,
+            Muted=AtlasStyle.Muted,Accent=AtlasStyle.Ivory,Warning=AtlasStyle.Warning;
         readonly Button capture,save;
         readonly Label note;
         readonly Font titleFont,keyFont,bodyFont;
@@ -139,14 +138,14 @@ namespace NwnParty
             AutoScaleMode=AutoScaleMode.Dpi;
             BackColor=Ink;
             Font=bodyFont=new Font("Segoe UI",10);
-            titleFont=new Font("Segoe UI",15,FontStyle.Bold);
+            titleFont=new Font(AtlasStyle.TitleFace,14,FontStyle.Bold);
             keyFont=new Font("Segoe UI",16,FontStyle.Bold);
             ClientSize=new Size(448,268);
-            Caption(Ui.T("Открыть или скрыть карту","Show or hide the map"),15,34,TextColor,titleFont);
+            Caption(Ui.T("Открыть или скрыть карту","Show or hide the map"),15,34,Accent,titleFont);
             Caption(Ui.T("Нажми клавишу или сочетание с Ctrl, Alt, Shift.","Press a key, optionally with Ctrl, Alt or Shift."),53,25,Muted);
-            capture=MakeButton("",20,86,408,54,Panel,Mint);
+            capture=MakeButton("",20,86,408,54,Panel,Accent);
             capture.Font=keyFont;
-            capture.FlatAppearance.BorderColor=Mint;
+            capture.FlatAppearance.BorderColor=AtlasStyle.Brass;
             capture.FlatAppearance.BorderSize=1;
             capture.AccessibleName=Ui.T("Новая горячая клавиша карты","New map hotkey");
             capture.Click+=delegate { capture.Focus(); };
@@ -156,7 +155,7 @@ namespace NwnParty
             var cancel=MakeButton(Ui.T("Отмена","Cancel"),205,211,99,37,Panel,TextColor);
             CancelButton=cancel;
             cancel.DialogResult=DialogResult.Cancel;
-            save=MakeButton(Ui.T("Сохранить","Save"),314,211,114,37,Mint,Ink);
+            save=MakeButton(Ui.T("Сохранить","Save"),314,211,114,37,Accent,Ink);
             save.Click+=delegate { Commit(); };
             AcceptButton=save;
             ActiveControl=capture;
@@ -175,10 +174,11 @@ namespace NwnParty
 
         Button MakeButton(string text,int x,int y,int width,int height,Color fill,Color color)
         {
-            var button=new Button {Text=text,Bounds=new Rectangle(x,y,width,height),FlatStyle=FlatStyle.Flat,
+            var button=new AtlasButton {Text=text,FlatStyle=FlatStyle.Flat,
                 UseMnemonic=false,BackColor=fill,ForeColor=color,UseVisualStyleBackColor=false};
-            button.FlatAppearance.BorderSize=0;
+            button.FlatAppearance.BorderColor=fill==Accent?AtlasStyle.Brass:AtlasStyle.Steel;
             Controls.Add(button);
+            button.SetBounds(x,y,width,height);
             return button;
         }
 

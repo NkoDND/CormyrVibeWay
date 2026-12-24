@@ -8,10 +8,10 @@ namespace NwnParty
 {
     internal sealed partial class AtlasView
     {
-        static Color C(int rgb) { return Color.FromArgb(unchecked((int)0xff000000)|rgb); }
-        static readonly Color Ink=C(0x0b141f),Text=C(0xe9f1fb),Muted=C(0xb2c5da),
-            Gold=C(0xffcf67),Mint=C(0x53efc6),Line=C(0x2d4056);
-        static readonly string[] ActionsRu={"Моя группа","Вся карта","−","+","×"}, ActionsEn={"My party","Full map","−","+","×"};
+        static Color C(int rgb) { return AtlasStyle.Rgb(rgb); }
+        static readonly Color Ink=AtlasStyle.Ink,Text=AtlasStyle.Text,Muted=AtlasStyle.Muted,
+            Gold=AtlasStyle.Gold,Mint=AtlasStyle.Jade,Line=AtlasStyle.Steel,
+            Brass=AtlasStyle.Brass,Ivory=AtlasStyle.Ivory,Paper=AtlasStyle.Paper;
 
         static void Panel(Graphics g,RectangleF r,Color fill,Color border,float radius,float weight)
         {
@@ -38,9 +38,19 @@ namespace NwnParty
         // enter this cache. All drawing runs on the window's UI thread.
         readonly Dictionary<float,Font> labelFonts=new Dictionary<float,Font>();
         readonly StringFormat[] labelFormats=new StringFormat[3];
+        SiteFonts siteFonts;
+        SolidBrush labelInk;
         internal void ReleaseDrawingResources()
         {
             ClearGlyphs();
+            if (labelInk!=null) {labelInk.Dispose(); labelInk=null;}
+            ResetFonts();
+        }
+        internal readonly AtlasType Type=new AtlasType();
+        internal void ResetFonts()
+        {
+            captions.Clear();
+            if (siteFonts!=null) {siteFonts.Dispose(); siteFonts=null;}
             foreach(var font in labelFonts.Values) font.Dispose();
             labelFonts.Clear();
             for(int i=0;i<labelFormats.Length;i++)
@@ -50,19 +60,43 @@ namespace NwnParty
             }
         }
 
-        void Label(Graphics g,string value,RectangleF box,float size,Color color,
-            bool bold=false,StringAlignment align=StringAlignment.Near)
+        Font FixedFont(float size,bool bold=false,bool mapFace=true,bool serif=false)
         {
             Font font;
-            float key=bold?-size:size;
+            // Controls have fixed widths. Apply the chosen typeface to
+            // place names and directions without clipping button captions.
+            float key=(bold?-1:1)*(size+(serif?100:mapFace?200:0));
             if (!labelFonts.TryGetValue(key,out font))
-                labelFonts.Add(key,font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel));
+            {
+                string family=serif?AtlasStyle.TitleFace:mapFace?(bold?Type.Strong:Type.Family):
+                    bold?"Segoe UI":"Segoe UI Semibold";
+                labelFonts.Add(key,font=new Font(family,size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel));
+            }
+            return font;
+        }
+
+        SolidBrush LabelInk(Color color)
+        {
+            if (labelInk==null) labelInk=new SolidBrush(color);
+            else labelInk.Color=color;
+            return labelInk;
+        }
+
+        void Label(Graphics g,string value,RectangleF box,float size,Color color,
+            bool bold=false,StringAlignment align=StringAlignment.Near,bool serif=false,bool mapFace=false)
+        {
+            var font=FixedFont(size,bold,mapFace,serif);
             var fmt=labelFormats[(int)align];
             if (fmt==null)
                 labelFormats[(int)align]=fmt=new StringFormat{Alignment=align,LineAlignment=StringAlignment.Center,
                     FormatFlags=StringFormatFlags.NoWrap,Trimming=StringTrimming.EllipsisCharacter};
-            using (var brush=new SolidBrush(color))
-                g.DrawString(value,font,brush,box,fmt);
+            var ink=LabelInk(color);
+            if (!serif && !(mapFace && Type.Face>=2)) { g.DrawString(value,font,ink,box,fmt); return; }
+            var old=g.TextRenderingHint;
+            // Georgia and older Windows faces have monochrome bitmap strikes.
+            g.TextRenderingHint=TextRenderingHint.AntiAlias;
+            g.DrawString(value,font,ink,box,fmt);
+            g.TextRenderingHint=old;
         }
 
         static Color Category(Site node)
@@ -79,7 +113,7 @@ namespace NwnParty
                 case "temple": return C(0x8db7d7);
                 case "merchant": return C(0xe2bb77);
                 case "mini": return C(0xaa8385);
-                default: return C(0x425971);
+                default: return C(0x6d7069);
             }
         }
 
@@ -89,7 +123,7 @@ namespace NwnParty
         {
             public SizeF Size;
             public string Value;
-            public bool Bold,Small,Tiny,Emphasize;
+            public bool Bold,Medium,Small,Tiny,Emphasize,Route;
             public SizeF[] Options;
             public int Slot;
             // RectangleF subtraction during a pan can change the last bits of
@@ -111,20 +145,30 @@ namespace NwnParty
 
         sealed class SiteFonts : IDisposable
         {
-            internal readonly Font Normal,Bold,Small;
+            internal readonly Font Normal,Bold,Medium,MediumBold,Small,Current;
+            internal readonly float Zoom,Scale;
             internal readonly StringFormat Format=new StringFormat{Alignment=StringAlignment.Center,
                 LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter,
                 FormatFlags=StringFormatFlags.LineLimit};
-            internal SiteFonts(float zoom)
+            internal SiteFonts(float zoom,float scale,AtlasType type)
             {
-                float size=Math.Max(10,Math.Min(14,zoom*5+5));
-                Normal=new Font("Segoe UI",size,GraphicsUnit.Pixel);
-                Bold=new Font("Segoe UI",size,FontStyle.Bold,GraphicsUnit.Pixel);
-                Small=new Font("Segoe UI",10,GraphicsUnit.Pixel);
+                Zoom=zoom; Scale=scale;
+                Current=new Font(type.Strong,type.Ratio*Math.Min(14,zoom*5+5),FontStyle.Bold,GraphicsUnit.Pixel);
+                float size=Math.Max(11.5f,Math.Min(15,zoom*5+6));
+                if (scale<1) size=Math.Max(size,Math.Min(14,11.5f/scale));
+                Normal=new Font(type.Family,size*type.Ratio,GraphicsUnit.Pixel);
+                Bold=new Font(type.Strong,size*type.Ratio,FontStyle.Bold,GraphicsUnit.Pixel);
+                if (type.Ratio>1.15f)
+                {
+                    Medium=new Font(type.Family,size*1.1f,GraphicsUnit.Pixel);
+                    MediumBold=new Font(type.Strong,size*1.1f,FontStyle.Bold,GraphicsUnit.Pixel);
+                }
+                Small=new Font(type.Family,10*Math.Min(1.12f,type.Ratio),GraphicsUnit.Pixel);
             }
             public void Dispose()
             {
-                Normal.Dispose(); Bold.Dispose(); Small.Dispose(); Format.Dispose();
+                Normal.Dispose(); Bold.Dispose(); Small.Dispose(); Current.Dispose(); Format.Dispose();
+                if (Medium!=null) {Medium.Dispose(); MediumBold.Dispose();}
             }
         }
 
@@ -143,8 +187,10 @@ namespace NwnParty
             rect=visible;
             if (!fitted) rect.Inflate(-3,-2);
             if (rect.Width<27 || rect.Height<15) return;
-            bool bold=party || node.Landmark || hover==node;
+            bool gold=goldStops.Contains(node);
+            bool bold=gold || party || node.Landmark || hover==node || node==Goal;
             Font font=bold?fonts.Bold:fonts.Normal;
+            Font medium=bold?fonts.MediumBold:fonts.Medium;
             Caption caption;
             if (!captions.TryGetValue(node,out caption) || !Caption.SameSize(caption.Size,rect.Size) || caption.Bold!=bold)
             {
@@ -152,17 +198,48 @@ namespace NwnParty
                 string full=TileTitle(node);
                 if (Zoom>=1.15f && FitsName(g,full,font,fonts.Format,rect.Size))
                     caption.Value=full;
-                else if (g.MeasureString(node.Short,font,(int)rect.Width,fonts.Format).Height>rect.Height)
+                else if (!FitsName(g,node.Short,font,fonts.Format,rect.Size))
                 {
-                    caption.Small=true;
-                    int split=node.Short.LastIndexOf(" - ",StringComparison.Ordinal);
-                    if (split>=0 && g.MeasureString(node.Short,fonts.Small,(int)rect.Width,fonts.Format).Height>rect.Height)
-                        caption.Value=node.Short.Substring(split+3);
+                    if (medium!=null && FitsName(g,node.Short,medium,fonts.Format,rect.Size))
+                        caption.Medium=true;
+                    else
+                    {
+                        caption.Small=true;
+                        int split=node.Short.LastIndexOf(" - ",StringComparison.Ordinal);
+                        if (split>=0 && !FitsName(g,node.Short,fonts.Small,fonts.Format,rect.Size))
+                            caption.Value=node.Short.Substring(split+3);
+                    }
+                }
+                // Prefer a line break between region and place over a dangling dash.
+                if (caption.Value.Contains(" - "))
+                {
+                    var face=caption.Small?fonts.Small:caption.Medium?medium:font;
+                    if (g.MeasureString(caption.Value,face,PointF.Empty,fonts.Format).Width>rect.Width)
+                    {
+                        string split=caption.Value.Replace(" - ","\n");
+                        if (FitsName(g,split,face,fonts.Format,rect.Size)) caption.Value=split;
+                    }
+                }
+                // Avoid a one-letter orphan even when the small face cannot
+                // fit a complete word. The full title is available on hover.
+                if (caption.Small && !FitsName(g,caption.Value,fonts.Small,fonts.Format,rect.Size))
+                {
+                    foreach(var word in caption.Value.Split(' ','\n'))
+                        if (g.MeasureString(word,fonts.Small,PointF.Empty,fonts.Format).Width>rect.Width)
+                        {
+                            caption.Tiny=true;
+                            break;
+                        }
                 }
                 captions[node]=caption;
             }
-            using (var ink=new SolidBrush(dim?C(0x5d6975):party ? Mint : node.Landmark ? Text : C(0xdbe8f6)))
-                g.DrawString(caption.Value,caption.Small?fonts.Small:font,ink,rect,fonts.Format);
+            if (caption.Tiny)
+            {
+                Label(g,caption.Value.Replace('\n',' '),rect,10,gold?TrailText:dim?Muted:Text,false,StringAlignment.Center,mapFace:true);
+                return;
+            }
+            var ink=LabelInk(gold?TrailText:dim?C(0xb6b3a7):party?Mint:node==Goal?C(0xffdfca):node.Landmark?Ivory:C(0xfff3d9));
+            g.DrawString(caption.Value,caption.Small?fonts.Small:caption.Medium?medium:font,ink,rect,fonts.Format);
         }
 
         // Keep small-scale captions inside their own visible box. A marker in
@@ -219,7 +296,15 @@ namespace NwnParty
         {
             FindSpaces(rect,occupied);
             RectangleF best=RectangleF.Empty;
-            foreach(var r in spaces) if (r.Width*r.Height>best.Width*best.Height) best=r;
+            float bestScore=0;
+            foreach(var r in spaces)
+            {
+                // A tall sliver beside a marker cannot wrap whole words. Give
+                // the strip underneath it a chance to show the full place name.
+                float height=Zoom>=1 && r.Width<44?Math.Min(r.Height,r.Width):r.Height;
+                float score=r.Width*height;
+                if (score>bestScore) { bestScore=score; best=r; }
+            }
             return best;
         }
 
@@ -257,9 +342,10 @@ namespace NwnParty
 
         // A wide strip below a corner icon can fit a title that the larger,
         // narrower strip beside it cannot. Measure each available shape once.
-        Caption FitCompact(Graphics g,Site node,Font normal,Font small,Font tiny,StringFormat format,Font strong)
+        Caption FitCompact(Graphics g,Site node,Font normal,Font small,Font tiny,StringFormat format,Font strong,bool route)
         {
-            var caption=new Caption{Options=new SizeF[spaces.Count]};
+            var caption=new Caption{Options=new SizeF[spaces.Count],Route=route};
+            int split=route?node.Short.LastIndexOf(" - ",StringComparison.Ordinal):-1;
             int best=0;
             float bestArea=0;
             for(int i=0;i<spaces.Count;i++)
@@ -268,6 +354,14 @@ namespace NwnParty
                 string text;
                 Font font=CompactFont(g,normal,small,format,size,node.Short,out text,tiny);
                 if (font==null) continue;
+                // At a route turn prefer a readable local name over a tiny
+                // region prefix. The step list still shows the whole name.
+                if (font==tiny && split>=0)
+                {
+                    var local=node.Short.Substring(split+3);
+                    if (FitsName(g,local,normal,format,size)) {text=local; font=normal;}
+                    else if (small!=null && FitsName(g,local,small,format,size)) {text=local; font=small;}
+                }
                 int score=(font==normal?3:font==small?2:1)+(text==node.Short || text.Contains("\n")?4:0);
                 float area=size.Width*size.Height;
                 if (score<best || (score==best && area<=bestArea)) continue;
@@ -285,13 +379,14 @@ namespace NwnParty
 
         void DrawCompactNames(Graphics g,List<Site> nodes,List<RectangleF> occupied,float scale,HashSet<Site> dimmed)
         {
-            using(var normal=new Font("Segoe UI",10,GraphicsUnit.Pixel))
-            using(var strong=new Font("Segoe UI",10,FontStyle.Bold,GraphicsUnit.Pixel))
-            using(var small=scale>=1.12f?new Font("Segoe UI",9,GraphicsUnit.Pixel):null)
-            using(var tiny=scale>=1.45f?new Font("Segoe UI",8,GraphicsUnit.Pixel):null)
-            using(var ink=new SolidBrush(C(0xdbe8f6)))
+            var normal=FixedFont(10*Type.Ratio);
+            var strong=FixedFont(10*Type.Ratio,true);
+            var small=Type.Size>0 || scale>=1.12f?FixedFont(Type.Size>0?10:9):null;
+            var tiny=scale>=1.45f?FixedFont(8):scale>=1.12f && Type.Size>0?FixedFont(9):null;
+            using(var ink=new SolidBrush(C(0xfff3d9)))
+            using(var trailInk=new SolidBrush(TrailText))
             using(var partyInk=new SolidBrush(Mint))
-            using(var quiet=new SolidBrush(C(0x899fb4)))
+            using(var quiet=new SolidBrush(C(0xb6b3a7)))
             using(var format=StringFormat.GenericTypographic)
             {
                 format.Alignment=StringAlignment.Center;
@@ -300,14 +395,19 @@ namespace NwnParty
                 format.FormatFlags=StringFormatFlags.LineLimit|StringFormatFlags.FitBlackBox;
                 foreach(var node in nodes)
                 {
-                    FindSpaces(Box(node),occupied);
+                    bool gold=goldStops.Contains(node);
+                    var tile=Box(node);
+                    if (gold && tile.Width>=43 && tile.Height>=31) tile.Inflate(-1.5f,-1);
+                    FindSpaces(tile,occupied);
                     if (spaces.Count==0) continue;
                     bool party=!HideParty && locations.Contains(node);
-                    bool emphasize=party || node.Landmark || node==hover;
+                    bool route=gold || (node==Goal && BrightTrail);
+                    bool emphasize=route || party || node.Landmark || node==hover;
                     Caption caption;
-                    if (!captions.TryGetValue(node,out caption) || !caption.Matches(spaces) || caption.Emphasize!=emphasize)
+                    if (!captions.TryGetValue(node,out caption) || !caption.Matches(spaces) ||
+                        caption.Emphasize!=emphasize || caption.Route!=route)
                     {
-                        caption=FitCompact(g,node,normal,small,tiny,format,emphasize?strong:null);
+                        caption=FitCompact(g,node,normal,small,tiny,format,emphasize?strong:null,route);
                         caption.Emphasize=emphasize;
                         captions[node]=caption;
                     }
@@ -315,7 +415,7 @@ namespace NwnParty
                     var rect=spaces[caption.Slot];
                     compactDrawn[node]=rect;
                     var font=caption.Tiny?tiny:caption.Small?small:caption.Bold?strong:normal;
-                    g.DrawString(caption.Value,font,dimmed.Contains(node)?quiet:party?partyInk:ink,rect,format);
+                    g.DrawString(caption.Value,font,gold?trailInk:dimmed.Contains(node)?quiet:party?partyInk:ink,rect,format);
                 }
             }
         }
@@ -337,30 +437,28 @@ namespace NwnParty
                 {
                     if (Zoom>=1.15f)
                     {
-                        string name=TileTitle(site);
-                        using(var full=new Font("Segoe UI",Math.Min(14,Zoom*5+5),FontStyle.Bold,GraphicsUnit.Pixel))
-                            if (FitsName(g,name,full,format,area.Size))
-                            {
-                                g.DrawString(name,full,ink,area,format);
-                                occupied.Add(area);
-                                return;
-                            }
-                    }
-                    using(var normal=new Font("Segoe UI",Zoom>=.66f?11:10,GraphicsUnit.Pixel))
-                    using(var small=new Font("Segoe UI",scale>=1.12f?9:9.5f,GraphicsUnit.Pixel))
-                    {
-                        string name;
-                        var font=CompactFont(g,normal,small,format,area.Size,title,out name);
-                        if (font!=null)
+                        string name=TileTitle(site).Replace(" - ","\n");
+                        if (FitsName(g,name,siteFonts.Current,format,area.Size))
                         {
-                            g.DrawString(name,font,ink,area,format);
+                            g.DrawString(name,siteFonts.Current,ink,area,format);
                             occupied.Add(area);
                             return;
                         }
                     }
+                    var normal=FixedFont(Type.Ratio*(Zoom>=1?12:Zoom>=.66f?11:10),Zoom>=1);
+                    var medium=Zoom>=1 && Type.Ratio>1?FixedFont(12,true):null;
+                    var small=FixedFont(scale>=1.12f?9:9.5f);
+                    string shortName;
+                    var chosen=CompactFont(g,normal,medium,format,area.Size,title,out shortName,small);
+                    if (chosen!=null)
+                    {
+                        g.DrawString(shortName,chosen,ink,area,format);
+                        occupied.Add(area);
+                        return;
+                    }
                 }
-                using(var font=new Font("Segoe UI",10.5f,FontStyle.Bold,GraphicsUnit.Pixel))
                 {
+                    var font=FixedFont(10.5f,true);
                     var size=g.MeasureString(title,font,150,format);
                     var box=CurrentCallout(pin,new SizeF((float)Math.Ceiling(size.Width)+12,
                         (float)Math.Ceiling(size.Height)+6),occupied);
@@ -405,12 +503,18 @@ namespace NwnParty
         {
             if (index==0)
             {
-                using(var edge=new Pen(Ink,2))
+                using(var edge=new Pen(Ink,1.8f))
                 using(var fill=new SolidBrush(Gold))
+                using(var light=new SolidBrush(C(0xffedb5)))
+                using(var shade=new SolidBrush(C(0xc7822d)))
                 {
                     var diamond=new[]{new PointF(x,y-12),new PointF(x+11,y),new PointF(x,y+12),new PointF(x-11,y)};
-                    g.FillPolygon(fill,diamond); g.DrawPolygon(edge,diamond);
-                    using(var dot=new SolidBrush(Ink)) g.FillEllipse(dot,x-3,y-3,6,6);
+                    g.FillPolygon(fill,diamond);
+                    var core=new PointF(x,y);
+                    g.FillPolygon(light,new[]{diamond[3],diamond[0],core});
+                    g.FillPolygon(shade,new[]{diamond[1],diamond[2],core});
+                    g.DrawPolygon(edge,diamond);
+                    using(var dot=new SolidBrush(Ink)) g.FillEllipse(dot,x-3.3f,y-3.3f,6.6f,6.6f);
                 }
                 return;
             }
@@ -458,14 +562,22 @@ namespace NwnParty
                 if (box.Left<1 || box.Right>Width-1 || box.Top<Header+1 || box.Bottom>Canvas.Bottom-1) continue;
                 var clearance=box;
                 clearance.Inflate(2,2);
-                if (!placed.Exists(t=>!t.IsEmpty && t.IntersectsWith(clearance))) return box;
+                if (!Overlaps(clearance,placed)) return box;
             }
             return firstBox;
+        }
+
+        static bool Overlaps(RectangleF rect,List<RectangleF> occupied)
+        {
+            foreach(var item in occupied)
+                if (!item.IsEmpty && item.IntersectsWith(rect)) return true;
+            return false;
         }
 
         // Scratch space for a single layout. Reuse its capacity across pans
         // and zooms, but never carry marker positions into the next frame.
         readonly List<Site> landmarks=new List<Site>(),pendingNames=new List<Site>(),compact=new List<Site>();
+        readonly List<Site> markedSites=new List<Site>();
         readonly HashSet<Site> dimmed=new HashSet<Site>();
         readonly Dictionary<Site,bool> symbols=new Dictionary<Site,bool>();
         readonly List<RectangleF> taken=new List<RectangleF>(),protectedSites=new List<RectangleF>();
@@ -477,7 +589,45 @@ namespace NwnParty
             captions.Clear();
         }
 
-        void DrawDiagram(Graphics g,float scale,SiteFonts fonts)
+        // Angular cut corners distinguish route stops and town landmarks at
+        // close range. At overview zoom keep the silhouette simple.
+        readonly PointF[] bevel=new PointF[8];
+        void Plaque(Graphics g,RectangleF r,Brush fill,Pen edge)
+        {
+            float c=Math.Min(7,Math.Min(r.Width,r.Height)*.16f);
+            bevel[0]=new PointF(r.Left+c,r.Top);
+            bevel[1]=new PointF(r.Right-c,r.Top);
+            bevel[2]=new PointF(r.Right,r.Top+c);
+            bevel[3]=new PointF(r.Right,r.Bottom-c);
+            bevel[4]=new PointF(r.Right-c,r.Bottom);
+            bevel[5]=new PointF(r.Left+c,r.Bottom);
+            bevel[6]=new PointF(r.Left,r.Bottom-c);
+            bevel[7]=new PointF(r.Left,r.Top+c);
+            g.FillPolygon(fill,bevel);
+            g.DrawPolygon(edge,bevel);
+            using(var light=new Pen(Color.FromArgb(70,edge.Color)))
+            {
+                g.DrawLine(light,bevel[0].X+2,r.Top+3,bevel[1].X-2,r.Top+3);
+                g.DrawLine(light,bevel[4].X-2,r.Bottom-3,bevel[5].X+2,r.Bottom-3);
+            }
+        }
+
+        // Track the actual fill for both label passes. Party pins, previews,
+        // portals and the destination keep their own colours on the route.
+        readonly HashSet<Site> goldStops=new HashSet<Site>();
+        bool ProjectLine(PointF[] route,PointF[] points,RectangleF area)
+        {
+            bool left=true,right=true,above=true,below=true;
+            for(int i=0;i<route.Length;i++)
+            {
+                var p=points[i]=Screen(route[i]);
+                left&=p.X<area.Left; right&=p.X>area.Right;
+                above&=p.Y<area.Top; below&=p.Y>area.Bottom;
+            }
+            return !(left || right || above || below);
+        }
+
+        void DrawDiagram(Graphics g,float scale,SiteFonts fonts,RectangleF dirty)
         {
             if (captionZoom!=Zoom || captionScale!=scale || captionDpi!=g.DpiY)
             {
@@ -485,43 +635,36 @@ namespace NwnParty
                 captionZoom=Zoom; captionScale=scale; captionDpi=g.DpiY;
             }
             var state=g.Save();
-            g.SetClip(Canvas);
-            g.SmoothingMode=SmoothingMode.None;
-            using(var bg=new LinearGradientBrush(Canvas,C(0x101f2c),C(0x09121e),60f)) g.FillRectangle(bg,Canvas);
-            g.SmoothingMode=SmoothingMode.AntiAlias;
-            var zero=Screen(PointF.Empty);
-            using(var brush=new SolidBrush(C(0x263645)))
-                for(float x=zero.X%24;x<Width;x+=24)
-                    for(float y=zero.Y%24+Header;y<Canvas.Bottom;y+=24) g.FillEllipse(brush,x,y,1.4f,1.4f);
+            g.SetClip(Canvas,CombineMode.Intersect);
+            // Layer callouts avoid every compact caption. In other views only
+            // landmarks and markers need layout outside the damaged tiles.
             bool filtering=Layers!=Layer.None;
-            using(var road=new Pen(filtering?C(0x304355):C(0x607a93),Zoom<.55f?1f:1.55f))
+            bool callouts=filtering && Zoom<.35f && MatchCount<=20;
+            if (callouts) dirty=Canvas;
+            dirty.Inflate(13,13); // Include arrowheads and antialiased edges.
+            var roadArea=RectangleF.Intersect(dirty,Canvas);
+            using(var road=new Pen(filtering && !NoDimming?C(0x43453f):C(0x888a7f),Zoom<.55f?1f:1.55f))
             {
                 road.LineJoin=LineJoin.Round;
                 if (Zoom>=.85f) road.EndCap=LineCap.ArrowAnchor;
-                int bottom=Canvas.Bottom;
                 for(int i=0;i<Map.Roads.Count;i++)
                 {
                     var route=Map.Roads[i];
                     if (i==projectedRoads.Count) projectedRoads.Add(new PointF[route.Length]);
                     var points=projectedRoads[i];
-                    bool left=true,right=true,above=true,below=true;
-                    for(int j=0;j<route.Length;j++)
-                    {
-                        var p=points[j]=Screen(route[j]);
-                        left&=p.X<0; right&=p.X>Width;
-                        above&=p.Y<Header; below&=p.Y>bottom;
-                    }
-                    if (left || right || above || below) continue;
-                    g.DrawLines(road,points);
+                    if (!ProjectLine(route,points,roadArea)) continue;
+                    if (points.Length==2) g.DrawLine(road,points[0],points[1]);
+                    else g.DrawLines(road,points);
                 }
             }
-            DrawWalks(g);
-            if (Zoom>=.66f) DrawJumps(g);
+            DrawWalks(g,dirty);
+            if (Zoom>=.66f) DrawJumps(g,dirty);
             landmarks.Clear();
             compactDrawn.Clear();
             pendingNames.Clear();
             compact.Clear();
             dimmed.Clear();
+            goldStops.Clear();
             symbols.Clear();
             taken.Clear();
             BeginEvents();
@@ -532,21 +675,34 @@ namespace NwnParty
             {
                 RectangleF r=Box(node);
                 if (!r.IntersectsWith(Canvas)) continue;
+                bool symbol=MapLegend.Matches(node,Symbols,MyFaction);
+                if (!r.IntersectsWith(dirty) && !(Zoom<.66f && node.Landmark))
+                {
+                    if (symbol) symbols.Add(node,false);
+                    continue;
+                }
                 int who=locations.IndexOf(node);
                 if (HideParty && who>0) who=-1;
                 bool me=who==0, party=who>0;
                 bool gate=gateLabels.ContainsKey(node);
                 bool marked=filtering && Highlighted(node);
                 Color accent=me?Gold:party?Mint:node==hover?Text:gate?Purple:Category(node);
-                Color fill=me?C(0x513e22):party?C(0x124b46):node==hover?C(0x35485d):
-                    node.Kind=="area" ? C(0x1c2d40) : Color.FromArgb(22+accent.R/6,32+accent.G/6,44+accent.B/6);
+                Color fill=me?C(0x40311c):party?C(0x153736):node==hover?C(0x504834):
+                    node.Kind=="area" ? C(0x2b2c29) : Color.FromArgb(27+accent.R/6,28+accent.G/6,25+accent.B/6);
                 bool through=onPath.Contains(node);
                 bool found=previewSite!=null && (node==previewSite || node.Hub==previewSite);
                 bool gateway=portals.Contains(node) || (Goal==null && Origin!=null && Origin.IsHub && node.Hub==Origin);
+                bool gold=through && BrightTrail && !gateway && !found && who<0 && node!=Goal;
                 if (through || gateway || node==Goal)
                 {
                     accent=node==Goal?GoalColor:gateway?Purple:Gold;
-                    if (who<0) fill=node==Goal?C(0x64342b):gateway?C(0x412f5c):C(0x594526);
+                    if (who<0) fill=node==Goal?C(0x552c26):gateway?C(0x412f5c):C(0x392f21);
+                    if (gold)
+                    {
+                        goldStops.Add(node);
+                        accent=TrailEdge;
+                        fill=hover==node?TrailEdge:TrailFill;
+                    }
                     if (hover==node) accent=Text;
                 }
                 if (found)
@@ -555,8 +711,8 @@ namespace NwnParty
                     if (who<0) fill=C(0x1b4e75);
                 }
                 bool important=who>=0 || found || gateway || through || node==Goal;
-                bool dim=filtering && !marked && !important && !gate && node!=hover && !eventSites.Contains(node);
-                if (dim) { fill=C(0x101c28); accent=C(0x2a3d50); }
+                bool dim=filtering && !NoDimming && !marked && !important && !gate && node!=hover && !eventSites.Contains(node);
+                if (dim) { fill=C(0x1a1b19); accent=C(0x42453c); }
                 if (marked)
                 {
                     var tint=MapLegend.Entry(node.Layer).Color;
@@ -568,9 +724,9 @@ namespace NwnParty
                     var rim=r;
                     rim.Inflate(important?3.5f:1.3f,important?3.5f:1.3f);
                     Panel(g,rim,Ink,Ink,Zoom<.55f?3:6,5.5f);
-                    Panel(g,rim,Ink,tint,Zoom<.55f?3:6,Zoom<.35f?1.9f:2.6f);
+                    Panel(g,rim,Ink,tint,Zoom<.55f?3:6,Zoom<.35f?1.55f:2.1f);
                 }
-                if (!marked && (who>=0 || found))
+                if (!marked && Zoom<.83f && (who>=0 || found))
                 {
                     var halo=r; halo.Inflate(3,3);
                     Panel(g,halo,Color.FromArgb(40,accent),Color.FromArgb(70,accent),7,1);
@@ -578,10 +734,11 @@ namespace NwnParty
                 path.Reset();
                 tileFill.Color=fill;
                 tileEdge.Color=accent;
-                tileEdge.Width=important?2.3f:1;
-                float diameter=Math.Min(Math.Min(r.Width,r.Height),Zoom<.55f?4:10);
-                if (diameter>0) RoundedPanel(g,r,diameter,path,tileFill,tileEdge);
-                bool symbol=MapLegend.Matches(node,Symbols,MyFaction);
+                tileEdge.Width=important?1.9f:1;
+                float diameter=Math.Min(Math.Min(r.Width,r.Height),Zoom<.55f?3:6);
+                if (r.Width>=43 && !marked && (gold?r.Height>=31:Zoom>=.83f && r.Height>=35 && (important || node.Landmark)))
+                    Plaque(g,r,tileFill,tileEdge);
+                else if (diameter>0) RoundedPanel(g,r,diameter,path,tileFill,tileEdge);
                 if (symbol) symbols.Add(node,dim);
                 if (me) continue; // Place the player's caption after reserving all pins.
                 if (fonts==null)
@@ -597,17 +754,16 @@ namespace NwnParty
                 }
                 if (dim && !symbol)
                 {
-                    SiteText(g,node,r,false,fonts);
-                    Panel(g,r,Color.FromArgb(154,Ink),Color.Transparent,5,0);
+                    SiteText(g,node,r,false,fonts,true);
                     continue;
                 }
                 if (gate || eventSites.Contains(node)) continue; // Fit names around the icons below.
-                if (symbol || eventSites.Count>0) pendingNames.Add(node);
+                if (party || symbol || eventSites.Count>0) pendingNames.Add(node);
                 else SiteText(g,node,r,party,fonts);
             }
             if (Zoom<.66f)
             {
-                DrawJumps(g);
+                DrawJumps(g,dirty);
                 if (Goal!=null)
                     for(int i=1;i<Path.Count;i++)
                     {
@@ -626,6 +782,7 @@ namespace NwnParty
                             marker.Y=box.Top+2;
                         }
                         taken.Add(marker);
+                        if (!marker.IntersectsWith(dirty)) continue;
                         Panel(g,marker,Ink,Color.Transparent,5,1);
                         Label(g,i.ToString(),marker,small?9:10,portals.Contains(node)?Purple:Gold,true,StringAlignment.Center);
                     }
@@ -649,7 +806,7 @@ namespace NwnParty
                 taken.Add(pin);
                 badges.Add(pin);
             }
-            DrawCornerSymbols(g,symbols,taken,scale);
+            DrawCornerSymbols(g,symbols,taken,scale,dirty);
             bool selfVisible=badges.Count>0 && !badges[0].IsEmpty;
             // Reserve the floating player caption first on the overview. At
             // larger zoom the in-tile name should wrap above the Gate badge.
@@ -663,14 +820,18 @@ namespace NwnParty
             {
                 var area=Box(node);
                 bool muted;
-                bool fit=symbols.TryGetValue(node,out muted) || eventHits.Exists(h=>h.Key.IntersectsWith(area));
+                bool party=!HideParty && locations.Contains(node);
+                bool fit=symbols.TryGetValue(node,out muted) || party;
+                if (!fit)
+                    foreach(var hit in eventHits)
+                        if (hit.Key.IntersectsWith(area)) { fit=true; break; }
                 if (fit) area=LabelSpace(area,taken);
-                SiteText(g,node,area,!HideParty && locations.Contains(node),fonts,muted,fit);
+                SiteText(g,node,area,party,fonts,muted,fit);
             }
             eventSites.UnionWith(gateLabels.Keys);
             foreach(var node in eventSites)
             {
-                if (node==Origin || !Box(node).IntersectsWith(Canvas)) continue;
+                if (node==Origin || !Box(node).IntersectsWith(Canvas) || !Box(node).IntersectsWith(dirty)) continue;
                 if (fonts==null) compact.Add(node);
                 else SiteText(g,node,LabelSpace(Box(node),taken),!HideParty && locations.Contains(node),fonts,false,true);
             }
@@ -679,28 +840,29 @@ namespace NwnParty
             foreach(var node in landmarks)
             {
                 PointF p=Screen(node.Center);
-                float w=node.Short.Length*6.4f+14;
-                var box=new RectangleF(p.X-w/2,p.Y-9,w,18);
+                float w=node.Short.Length*6.8f*Type.Ratio+14;
+                var box=new RectangleF(p.X-w/2,p.Y-9*Type.Ratio,w,18*Type.Ratio);
                 RectangleF symbolBox;
                 if (cornerBoxes.TryGetValue(node,out symbolBox) && symbolBox.IntersectsWith(box))
                     box.Y=symbolBox.Bottom+1;
                 if (box.Left<0 || box.Right>Width || box.Top<Canvas.Top+2 || box.Bottom>Canvas.Bottom-2 ||
-                    taken.Exists(t=>t.IntersectsWith(box)) || protectedSites.Exists(t=>t.IntersectsWith(box)) || NearJump(box))
+                    Overlaps(box,taken) || Overlaps(box,protectedSites) || NearJump(box))
                 {
                     compact.Add(node);
                     continue;
                 }
                 taken.Add(box);
                 hits.Add(new KeyValuePair<RectangleF,Site>(box,node));
-                Panel(g,box,C(0x122336),C(0x47617e),4,1);
-                Label(g,node.Short,box,10.5f,Text,true,StringAlignment.Center);
+                if (!box.IntersectsWith(dirty)) continue;
+                Panel(g,box,Ink,C(0x846e49),2,1);
+                Label(g,node.Short,box,10.5f*Type.Ratio,Ivory,true,StringAlignment.Center,mapFace:true);
             }
             if (compact.Count>0) DrawCompactNames(g,compact,taken,scale,dimmed);
-            if (filtering && Zoom<.35f && MatchCount<=20) DrawLayerNames(g,taken,protectedSites);
+            if (callouts) DrawLayerNames(g,taken,protectedSites);
             for(int i=0;i<badges.Count;i++)
             {
                 var box=badges[i];
-                if (!box.IsEmpty) Badge(g,i,box.X+11,box.Y+box.Height/2);
+                if (!box.IsEmpty && box.IntersectsWith(dirty)) Badge(g,i,box.X+11,box.Y+box.Height/2);
             }
             DrawBattlePopup(g);
             g.Restore(state);
@@ -712,15 +874,18 @@ namespace NwnParty
         {
             occupied.AddRange(protectedSites);
             occupied.AddRange(compactDrawn.Values);
-            var marked=Map.Sites.FindAll(s=>Highlighted(s) && Box(s).IntersectsWith(Canvas));
-            foreach(var s in marked)
+            markedSites.Clear();
+            foreach(var s in Map.Sites)
             {
+                if (!Highlighted(s)) continue;
                 var b=Box(s);
+                if (!b.IntersectsWith(Canvas)) continue;
+                markedSites.Add(s);
                 b.Inflate(2,2);
                 occupied.Add(b);
             }
-            using(var font=new Font("Segoe UI",10,FontStyle.Bold,GraphicsUnit.Pixel))
-            foreach(var site in marked)
+            var font=FixedFont(10,true);
+            foreach(var site in markedSites)
             {
                 if (site==Origin || compactDrawn.ContainsKey(site)) continue;
                 var b=Box(site);
@@ -739,11 +904,11 @@ namespace NwnParty
                 {
                     var rect=new RectangleF(pos.X,pos.Y,w,16);
                     var padded=rect; padded.Inflate(1,1);
-                    if (!Canvas.Contains(Rectangle.Ceiling(padded)) || occupied.Exists(r=>r.IntersectsWith(padded)) || NearJump(padded)) continue;
+                    if (!Canvas.Contains(Rectangle.Ceiling(padded)) || Overlaps(padded,occupied) || NearJump(padded)) continue;
                     occupied.Add(padded);
                     hits.Add(new KeyValuePair<RectangleF,Site>(rect,site));
                     Panel(g,rect,Ink,Color.FromArgb(110,tint),3,1);
-                    Label(g,text,rect,10,tint,true,StringAlignment.Center);
+                    Label(g,text,rect,10,tint,true,StringAlignment.Center,mapFace:true);
                     break;
                 }
             }
@@ -773,7 +938,7 @@ namespace NwnParty
             {
                 // The clip lies entirely inside the opaque panel. Windows may
                 // coalesce several hover invalidations before delivering it.
-                using(var brush=new SolidBrush(C(0x101d2c))) g.FillRectangle(brush,LegendBox);
+                using(var brush=new SolidBrush(Paper)) g.FillRectangle(brush,LegendBox);
                 DrawLegendItems(g,RectangleF.Inflate(g.ClipBounds,3,3));
             }
             else DrawFactions(g);
@@ -782,107 +947,70 @@ namespace NwnParty
 
         internal void Paint(Graphics g,float scale)
         {
+            PaintRegion(g,scale,Rectangle.Empty);
+        }
+
+        internal Rectangle Pixels(float scale)
+        {
+            return new Rectangle(0,0,(int)Math.Ceiling(Width*scale),(int)Math.Ceiling(Height*scale));
+        }
+
+        internal Rectangle MapPixels(float scale,bool zoom)
+        {
+            // Zoom changes the percentage in the toolbar. A pan only moves the map.
+            int top=zoom?0:(int)Math.Floor((Header-2)*scale);
+            return Rectangle.FromLTRB(0,top,Pixels(scale).Width,(int)Math.Floor(RouteTop*scale));
+        }
+
+        Rectangle FooterPixels(float scale,int bottom)
+        {
+            var px=Pixels(scale);
+            // Keep the antialiased boundary separating the map and hint intact.
+            int y=(int)Math.Ceiling(Canvas.Bottom*scale)+1;
+            int end=bottom==RouteTop?(int)Math.Floor(bottom*scale):(int)Math.Ceiling(bottom*scale);
+            return Rectangle.FromLTRB(0,y,px.Width,end);
+        }
+
+        // The OS may combine pending invalidations. Only skip parts that
+        // cannot affect any pixel in the actual clip supplied to OnPaint.
+        internal void PaintRegion(Graphics g,float scale,Rectangle pixels)
+        {
+            if (pixels.Contains(Pixels(scale)) || ChoosingFaction || LegendOpen) pixels=Rectangle.Empty;
             var state=g.Save();
+            bool full=pixels.IsEmpty;
+            if (!full)
+            {
+                g.SetClip(pixels,CombineMode.Intersect);
+                using(var background=new SolidBrush(Ink)) g.FillRectangle(background,pixels);
+            }
             g.ScaleTransform(scale,scale);
             g.SmoothingMode=SmoothingMode.AntiAlias;
+            if (full) g.Clear(Ink);
+            var clip=full?new RectangleF(0,0,Width,Height):new RectangleF(pixels.X/scale,pixels.Y/scale,pixels.Width/scale,pixels.Height/scale);
+            if (full || (pixels.Top<Math.Ceiling(Canvas.Bottom*scale)+1 && clip.Bottom>Header-1))
+            {
+                g.TextRenderingHint=Type.Face>=2?TextRenderingHint.AntiAlias:TextRenderingHint.AntiAliasGridFit;
+                if (Zoom>=1f && (siteFonts==null || siteFonts.Zoom!=Zoom || siteFonts.Scale!=scale))
+                {
+                    if (siteFonts!=null) siteFonts.Dispose();
+                    siteFonts=new SiteFonts(Zoom,scale,Type);
+                }
+                DrawDiagram(g,scale,Zoom>=1f?siteFonts:null,full?Canvas:clip);
+            }
             g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
-            g.Clear(Ink);
-            using(var fonts=Zoom>=1f?new SiteFonts(Zoom):null) DrawDiagram(g,scale,fonts);
-            using(var pen=new Pen(Mint,1.7f))
+            if (full || clip.Top<Header+2) DrawHeader(g,clip.Top);
+            if (full || (clip.Bottom>Canvas.Bottom-2 && clip.Top<RouteTop+2)) DrawInfo(g);
+            if (Goal!=null && (full || (pixels.Bottom>Math.Floor(RouteTop*scale) && clip.Top<RosterTop+2))) DrawSteps(g,clip);
+            if (full || clip.Bottom>RosterTop-2) DrawRoster(g);
+            if (ChoosingFaction || LegendOpen)
             {
-                g.DrawPolygon(pen,new[]{new Point(17,17),new Point(26,13),new Point(35,17),new Point(44,13),
-                    new Point(44,34),new Point(35,38),new Point(26,34),new Point(17,38)});
-                g.DrawLine(pen,26,13,26,34); g.DrawLine(pen,35,17,35,38);
+                var legend=g.Save();
+                g.TranslateTransform(ExtraWidth,0);
+                if (ChoosingFaction) DrawFactions(g);
+                if (LegendOpen) DrawLegend(g);
+                g.Restore(legend);
             }
-            Label(g,Ui.BrandTop,new Rectangle(51,6,79,20),14,Text,true);
-            Label(g,Ui.BrandBottom,new Rectangle(51,23,79,20),14,Mint,true);
-            Panel(g,KeyButton,C(0x142232),C(0x354b61),5,1);
-            string[] chord=HotKey.Split('\n');
-            if (chord.Length==1) Label(g,HotKey,KeyButton,11,Mint,false,StringAlignment.Center);
-            else
-            {
-                Label(g,chord[0],new Rectangle(131,10,74,15),9.5f,Muted,false,StringAlignment.Center);
-                Label(g,chord[1],new Rectangle(131,23,74,16),10.5f,Mint,false,StringAlignment.Center);
-            }
-            Panel(g,SearchBox,C(0x142232),C(0x354b61),6,1);
-            using(var pen=new Pen(Muted,1.6f))
-            {
-                g.DrawEllipse(pen,25,58,10,10);
-                g.DrawLine(pen,34,67,39,72);
-            }
-            Label(g,Ui.T("Поиск локации…","Search areas…"),new Rectangle(47,49,128,31),13,Muted);
-            var header=g.Save();
-            g.TranslateTransform(ExtraWidth,0);
-            if (SearchShortcut) Label(g,"Ctrl+F",new Rectangle(173,49,44,31),11,Muted,false,StringAlignment.Far);
-            DrawFactions(g);
-            var actions=Ui.English?ActionsEn:ActionsRu;
-            for(int i=0;i<actions.Length;i++)
-            {
-                bool selected=(mode==Mode.Group && i==0) || (mode==Mode.All && i==1);
-                var rect=Buttons[i];
-                Panel(g,rect,i==hoverButton?C(0x294457):selected?C(0x163c3b):C(0x142232),selected?C(0x367a70):Line,6,1);
-                Label(g,actions[i],rect,i<2?12:19,selected?Mint:Text,i<2,StringAlignment.Center);
-            }
-            g.Restore(header);
-            int y=Canvas.Bottom;
-            using(var bg=new SolidBrush(C(0x172637))) g.FillRectangle(bg,0,y,Width,Info);
-            string cityHint=LairHint ?? CityHint;
-            string note=hoverRow>0?people[hoverRow].Name+"  ·  "+people[hoverRow].Area:
-                hover!=null?hover.DisplayName+(hover.Hub!=null?"  ·  "+hover.Hub.Name:""):
-                hoverRow>=0?people[hoverRow].Area:previewSite!=null?Ui.T("На карте  ·  ","On map  ·  ")+previewSite.DisplayName:
-                cityHint!=null?cityHint:
-                Origin!=null && Origin.Owner!=Faction.None && MyFaction==Faction.None?
-                    Ui.T("Для портала ","For the ")+Factions.Name(Origin.Owner)+Ui.T(" выбери свою фракцию рядом с поиском"," portal, select your faction above"):
-                Origin!=null && Origin.Owner!=Faction.None && Origin.Owner!=MyFaction?
-                    Ui.T("Портал этого замка доступен только фракции ","This castle portal is only available to ")+Factions.Name(Origin.Owner):
-                Goal!=null?Ui.T("Золотая линия — пешком     ·     Фиолетовый пунктир — телепорт","Gold line — walk     ·     Purple dashes — teleport"):
-                Ui.T("Нажми на локацию для маршрута     ·     Колесо — масштаб","Click an area for directions     ·     Scroll to zoom");
-            bool showList=Layers!=Layer.None;
-            string detail=hover==null?"":MapLegend.Description(hover);
-            bool atMarker=hover!=null && eventHints.ContainsKey(hover);
-            if (atMarker) detail=eventHints[hover];
-            int space=showList?Width-154:Width-79;
-            if (Events.Notice!="") Label(g,Events.Notice,new Rectangle(14,y,space,Info),12,Mint,true);
-            else if (detail.Length>0)
-            {
-                string title=hover.DisplayName;
-                if (hoverRow>0) title=people[hoverRow].Name+"  ·  "+title;
-                Label(g,title,new Rectangle(14,y,space,17),12,Text,true);
-                Label(g,detail,new Rectangle(14,y+16,space,16),11,atMarker?Mint:MapLegend.Entry(hover.Layer).Color);
-            }
-            else
-            {
-                if (showList && Goal==null && cityHint==null && hover==null && hoverRow<0 && previewSite==null)
-                    note=Ui.T("Подсветка включена  ·  Выбери цель на карте или в списке","Choose a highlighted area on the map or in the list");
-                Label(g,note,new Rectangle(14,y,space,Info),12,hover!=null?Text:Muted);
-            }
-            if (showList) Option(g,MatchList,Ui.T("Список  ·  ","List  ·  ")+MatchCount,true);
-            else if (!HideParty && people.Count>Rows)
-                Label(g,(first+1)+"–"+(first+Rows)+"/"+people.Count,new Rectangle(Width-68,y,56,Info),10,Mint,false,StringAlignment.Far);
-            if (Goal!=null) DrawSteps(g);
-            y=RosterTop;
-            if (people.Count==0)
-                Label(g,Ui.T("Ожидание данных локации…","Waiting for area data…"),new Rectangle(15,y,Width-28,RowHeight),13,Muted);
-            for(int i=first;i<first+Rows && i<people.Count;i++,y+=RowHeight)
-            {
-                if (i==hoverRow)
-                    using(var bg=new SolidBrush(C(0x192d3e))) g.FillRectangle(bg,0,y,Width,RowHeight);
-                Badge(g,i,26,y+RowHeight/2);
-                Label(g,i==0?Ui.T("Вы","You"):people[i].Name,new Rectangle(44,y,148,RowHeight),13,i==0?Gold:Mint,true);
-                string area=people[i].Area;
-                if (String.IsNullOrEmpty(area)) area=Ui.T("Загрузка локации…","Loading area…");
-                else if (locations[i]==null) area=Ui.T("Вне карты · ","Off map · ")+area;
-                else if (locations[i].Whole!=null) area=locations[i].DisplayName;
-                Label(g,area,new Rectangle(AreaColumn,y,Width-AreaColumn-28,RowHeight),12.5f,locations[i]==null?Muted:Text,false,StringAlignment.Far);
-            }
-            var legend=g.Save();
-            g.TranslateTransform(ExtraWidth,0);
-            DrawLegend(g);
-            g.Restore(legend);
-            using(var edge=new Pen(Line,2)) g.DrawRectangle(edge,0,0,Width,Height);
-            using(var grip=new Pen(GripHover?Gold:Mint,2))
-                for(int d=10;d<=20;d+=5)
-                    g.DrawLine(grip,Width-d,Height-5,Width-5,Height-d);
+            DrawFrame(g);
             g.Restore(state);
         }
     }

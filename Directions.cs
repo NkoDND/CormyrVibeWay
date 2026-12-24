@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using Mark=NwnParty.AtlasStyle.Mark;
 
 namespace NwnParty
 {
@@ -9,9 +10,15 @@ namespace NwnParty
     {
         const int TitleHeight=36,StepHeight=27,MaxSteps=5;
         int RouteTop {get {return Canvas.Bottom+Info;}}
-        Rectangle Overview {get {return new Rectangle(Width-169,RouteTop+5,82,26);}}
-        Rectangle Clear {get {return new Rectangle(Width-80,RouteTop+5,67,26);}}
+        internal Rectangle StepsButton {get {return new Rectangle(Width-279,RouteTop+5,80,26);}}
+        Rectangle Overview {get {return new Rectangle(Width-193,RouteTop+5,98,26);}}
+        Rectangle Clear {get {return new Rectangle(Width-89,RouteTop+5,76,26);}}
         static readonly Color Purple=C(0xd0a6ff),GoalColor=C(0xff9473);
+        static readonly Color TrailFill=C(0xe6b460),TrailEdge=C(0xffda83),TrailText=C(0x261a0c);
+        bool BrightTrail {get {return Goal!=null && (NoDimming || Layers==Layer.None);}}
+        // Every route uses only a few different polyline lengths. Reuse
+        // projected points, never alter the source path or its reverse.
+        readonly Dictionary<int,PointF[]> walkBuffers=new Dictionary<int,PointF[]>();
         internal Site Goal {get; private set;}
         string preferredAlly;
         internal List<Step> Path {get; private set;}
@@ -75,13 +82,36 @@ namespace NwnParty
         int hoverStep=-1;
         Site outside;
         internal Site Origin {get {return locations.Count==0 ? null : locations[0] ?? (Map.CanJump(MyFaction)?outside:null);}}
-        int StepCount {get {return Math.Max(1,Math.Min(MaxSteps,Path.Count));}}
-        int RouteHeight {get {return Goal==null?0:TitleHeight+StepCount*StepHeight+5;}}
+        int StepCount {get {return Math.Max(1,Math.Min(StepLimit,Path.Count));}}
+        int FullRouteHeight {get {return Goal==null?0:StepsTop-RouteTop+StepCount*StepHeight+5;}}
+        int RouteHeight {get {return FullRouteHeight-foldedHeight;}}
+        bool HasSteps {get {return Goal!=null && Path.Count>0;}}
+        internal bool HideSteps {get; private set;}
+        int foldedHeight;
+
+        internal void SetHiddenSteps(bool hide)
+        {
+            HideSteps=hide;
+            UpdateStepLayout();
+            ClearHover();
+        }
+
+        void UpdateStepLayout()
+        {
+            // An unavailable route has an explanation instead of a list.
+            int height=HideSteps && HasSteps?StepCount*StepHeight+5:0;
+            if (foldedHeight==height) return;
+            foldedHeight=height;
+            hits.Clear();
+            badges.Clear();
+            if (mode==Mode.All && previewSite==null) FitBox(RectangleF.Empty);
+        }
 
         internal void SelectGoal(Site site,string ally=null)
         {
             if (mode==Mode.Initial) mode=Mode.Free;
             previewSite=null;
+            selectedExtra=Travel.None;
             Goal=site;
             preferredAlly=ally;
             Recalculate();
@@ -89,9 +119,24 @@ namespace NwnParty
         }
         void Recalculate()
         {
+            var normal=Map.Shortest(Origin,Goal,MyFaction,preferredAlly);
+            Map.FindChoices(choices,Origin??outside,Goal,MyFaction,preferredAlly,normal,selectedExtra);
+            int index=0;
+            for(int i=1;i<choices.Count;i++)
+                if (choices[i].Extra==selectedExtra) index=i;
+            UseChoice(index);
+        }
+        void UseChoice(int index)
+        {
             Offset=0;
             CityPortal=null;
-            Path=Map.Shortest(Origin,Goal,MyFaction,preferredAlly);
+            ChoiceIndex=index;
+            Path=choices.Count>0?choices[index].Steps:new List<Step>();
+            UpdateStepLayout();
+            // A client switch clears the roster briefly, before the next
+            // frame supplies this character's party, gates and faction.
+            if (Goal==null || Origin!=null || outside!=null)
+                selectedExtra=choices.Count>0?choices[index].Extra:Travel.None;
             onPath.Clear(); portals.Clear();
             for(int i=0;i<Path.Count;i++)
             {
@@ -126,21 +171,27 @@ namespace NwnParty
         }
         int StepAt(Point p)
         {
-            if (Goal==null || p.Y<RouteTop+TitleHeight || p.Y>=RosterTop-5 ||
-                (Path.Count>MaxSteps && p.X>=Width-35)) return -1;
-            int i=Offset+(p.Y-RouteTop-TitleHeight)/StepHeight;
+            if (HideSteps || Goal==null || p.Y<StepsTop || p.Y>=RosterTop-5 ||
+                (Path.Count>StepLimit && p.X>=Width-35)) return -1;
+            int i=Offset+(p.Y-StepsTop)/StepHeight;
             return i<Path.Count?i:-1;
         }
         void ScrollRoute(int delta)
         {
-            Offset=Math.Max(0,Math.Min(Path.Count-MaxSteps,Offset+delta));
+            Offset=Math.Max(0,Math.Min(Path.Count-StepLimit,Offset+delta));
         }
         void ClickRoute(Point p)
         {
+            int index=ChoiceAt(p);
+            if (index>=0)
+            {
+                if (index!=ChoiceIndex) { UseChoice(index); FitRoute(); }
+                return;
+            }
             if (Clear.Contains(p)) SelectGoal(null);
             else if (Overview.Contains(p)) { Offset=0; FitRoute(); }
-            else if (p.Y>=RouteTop+TitleHeight && Path.Count>MaxSteps && p.X>=Width-35)
-                ScrollRoute(p.Y<RouteTop+TitleHeight+MaxSteps*StepHeight/2 ? -1:1);
+            else if (!HideSteps && p.Y>=StepsTop && Path.Count>StepLimit && p.X>=Width-35)
+                ScrollRoute(p.Y<StepsTop+StepLimit*StepHeight/2 ? -1:1);
             else
             {
                 int step=StepAt(p);
@@ -155,21 +206,50 @@ namespace NwnParty
             return CityPortal!=null && step.Passage==CityPassage.CastleToCore && step==Path[1];
         }
 
-        void DrawWalks(Graphics g)
+        void DrawWalks(Graphics g,RectangleF dirty)
         {
             if (Goal==null) return;
-            using (var halo=new Pen(Color.FromArgb(95,Gold),7))
-            using (var ink=new Pen(Gold,2.7f))
+            bool bright=BrightTrail;
+            float width=bright?(Zoom<.55f?3:4):2.7f;
+            using (var halo=new Pen(bright?Ink:Color.FromArgb(95,Gold),bright?width+3:7))
+            using (var ink=new Pen(bright?TrailEdge:Gold,width))
+            using (var tip=new SolidBrush(TrailEdge))
             {
                 ink.LineJoin=halo.LineJoin=LineJoin.Round;
-                if (Zoom>.7f) ink.EndCap=LineCap.ArrowAnchor;
+                if (!bright && Zoom>.7f) ink.EndCap=LineCap.ArrowAnchor;
                 foreach (var step in Path)
                 {
                     if (step.Line==null || CastleJump(step)) continue;
-                    var points=Array.ConvertAll(step.Line,Screen);
-                    g.DrawLines(halo,points); g.DrawLines(ink,points);
+                    PointF[] points;
+                    if (!walkBuffers.TryGetValue(step.Line.Length,out points))
+                        walkBuffers.Add(step.Line.Length,points=new PointF[step.Line.Length]);
+                    if (!ProjectLine(step.Line,points,dirty)) continue;
+                    g.DrawLines(halo,points);
+                    if (bright && Zoom>=.55f) DrawWalkTip(g,points,tip);
+                    g.DrawLines(ink,points);
                 }
             }
+        }
+
+        // Keep the entire arrowhead in the gap between adjacent tiles.
+        readonly PointF[] walkTip=new PointF[3];
+        void DrawWalkTip(Graphics g,PointF[] points,Brush fill)
+        {
+            int i=points.Length-1;
+            var a=points[i-1];
+            var b=points[i];
+            float x=b.X-a.X,y=b.Y-a.Y;
+            float length=(float)Math.Sqrt(x*x+y*y);
+            if (length<8) return;
+            x/=length; y/=length;
+            float h=Math.Min(8,length-3.5f),w=h*.69f;
+            float d=length-1.6f;
+            walkTip[0]=new PointF(a.X+d*x,a.Y+d*y);
+            walkTip[1]=new PointF(a.X+(d-h)*x-w*y,a.Y+(d-h)*y+w*x);
+            walkTip[2]=new PointF(a.X+(d-h)*x+w*y,a.Y+(d-h)*y-w*x);
+            g.FillPolygon(fill,walkTip);
+            // End the shaft inside the head, leaving its point distinct from the rim.
+            points[i]=new PointF(a.X+(d-h+1)*x,a.Y+(d-h+1)*y);
         }
         // Clip the projected portal line to each free part of a tile. Only
         // the portion inside that part needs to displace its caption.
@@ -206,7 +286,7 @@ namespace NwnParty
             return false;
         }
 
-        void DrawJumps(Graphics g)
+        void DrawJumps(Graphics g,RectangleF dirty)
         {
             jumpLines.Clear();
             if (Goal==null) return;
@@ -225,6 +305,8 @@ namespace NwnParty
                     PointF start=Boundary(a,b.Location+new SizeF(b.Width/2,b.Height/2));
                     PointF end=Boundary(b,a.Location+new SizeF(a.Width/2,a.Height/2));
                     if (Zoom<.66f) jumpLines.Add(new JumpLine{From=start,To=end});
+                    if (Math.Max(start.X,end.X)<dirty.Left || Math.Min(start.X,end.X)>dirty.Right ||
+                        Math.Max(start.Y,end.Y)<dirty.Top || Math.Min(start.Y,end.Y)>dirty.Bottom) continue;
                     g.DrawLine(basePen,start,end); g.DrawLine(jump,start,end);
                     using(var fill=new SolidBrush(Purple))
                     {
@@ -276,45 +358,70 @@ namespace NwnParty
                 n%10==1 ? "переход" : n%10>=2 && n%10<=4 ? "перехода" : "переходов";
             return n+" "+unit;
         }
-        void DrawSteps(Graphics g)
+        void DrawRouteTitle(Graphics g)
         {
             int y=RouteTop;
-            using(var bg=new SolidBrush(C(0x101d2c))) g.FillRectangle(bg,0,y,Width,RouteHeight);
-            string count=Path.Count==0?Ui.T("Цель","Goal"):Path.Count==1?Ui.T("Вы у цели","Arrived"):CountText(Path.Count-1);
-            Label(g,count+"  ·  "+Goal.DisplayName,new Rectangle(13,y,Width-187,TitleHeight),13,Gold,true);
-            Panel(g,Overview,C(0x183540),C(0x2d6466),5,1);
-            Label(g,Ui.T("Весь путь","Full route"),Overview,12,Mint,true,StringAlignment.Center);
-            Panel(g,Clear,C(0x202e3e),Line,5,1);
-            Label(g,Ui.T("Сброс","Clear"),Clear,12,Text,false,StringAlignment.Center);
-            y+=TitleHeight;
+            string count=RouteCaption();
+            AtlasStyle.Icon(g,Mark.Flag,23,y+18,16,Path.Count==1?Mint:Ivory);
+            int titleWidth=(HasSteps?StepsButton.Left:Overview.Left)-41;
+            Label(g,Goal.DisplayName,new Rectangle(37,y+1,titleWidth,19),13.5f,Text,true,mapFace:true);
+            Label(g,count,new Rectangle(37,y+18,titleWidth,16),11.5f,Path.Count==1?Mint:Ivory,true);
+            if (HasSteps)
+            {
+                var button=StepsButton;
+                bool hot=hoverButton==StepsAction;
+                Color ink=HideSteps?Text:Mint;
+                Panel(g,button,Surface(StepsAction,HideSteps?Paper:AtlasStyle.Verdigris),
+                    hot?ink:HideSteps?Line:C(0x40746b),3,1);
+                AtlasStyle.Icon(g,Mark.List,button.Left+13,y+18,14,ink);
+                Label(g,Ui.T("Шаги","Steps"),new Rectangle(button.Left+21,button.Top,40,26),12,ink,true,StringAlignment.Center);
+                AtlasStyle.Icon(g,HideSteps?Mark.Down:Mark.Up,button.Right-11,y+18,12,ink);
+            }
+            Panel(g,Overview,Surface(OverviewAction,AtlasStyle.Verdigris),hoverButton==OverviewAction?Mint:C(0x40746b),3,1);
+            AtlasStyle.Icon(g,Mark.Focus,Overview.Left+14,y+18,14,Mint);
+            Label(g,Ui.T("Весь путь","Full route"),new Rectangle(Overview.Left+24,y+5,71,26),12,Mint,true,StringAlignment.Center);
+            Panel(g,Clear,Surface(ClearAction,Paper),hoverButton==ClearAction?Brass:Line,3,1);
+            AtlasStyle.Icon(g,Mark.Reset,Clear.Left+14,y+18,14,Muted);
+            Label(g,Ui.T("Сброс","Clear"),new Rectangle(Clear.Left+24,y+5,47,26),12,Text,false,StringAlignment.Center);
+        }
+
+        void DrawSteps(Graphics g,RectangleF clip)
+        {
+            using(var bg=new SolidBrush(C(0x1b1c19))) g.FillRectangle(bg,0,RouteTop,Width,RouteHeight);
+            if (clip.Bottom<=RouteTop) return;
+            if (clip.Top<RouteTop+TitleHeight-2) DrawRouteTitle(g);
+            if (ChoiceCount>1 && clip.Bottom>RouteTop+TitleHeight-1 && clip.Top<StepsTop+1) DrawChoices(g);
+            if (foldedHeight>0 || clip.Bottom<=StepsTop) return;
+            int y=StepsTop;
             if (Path.Count==0)
             {
-                Label(g,Origin==Map.Lair?LairHint:people.Count==0?Ui.T("Ожидание данных локации…","Waiting for area data…"):
+                Label(g,ChoiceCount>1?Ui.T("Выбери доступный способ выше.","Choose an available option above."):Origin==Map.Lair?LairHint:people.Count==0?Ui.T("Ожидание данных локации…","Waiting for area data…"):
                     Origin!=null && Origin!=outside?Ui.T("Путь недоступен. Проверь настройки маршрута в трее.","No route. Check route settings in the tray."):
                     Ui.T("Текущая локация вне схемы. Путь появится при возвращении.","Off map. Directions will resume when you return."),
                     new Rectangle(13,y,Width-25,StepHeight),12,Muted);
                 return;
             }
-            bool scroll=Path.Count>MaxSteps;
+            bool scroll=Path.Count>StepLimit;
             int edge=scroll?Width-36:Width-6;
             if (scroll)
             {
-                int mid=y+StepCount*StepHeight/2;
+
                 int last=y+StepCount*StepHeight;
                 using(var pen=new Pen(Line,3)) g.DrawLine(pen,Width-19,y+26,Width-19,last-26);
                 float len=(StepCount*StepHeight-52f)/Path.Count;
-                using(var pen=new Pen(Mint,3)) g.DrawLine(pen,Width-19,y+26+len*Offset,Width-19,y+26+len*(Offset+StepCount));
-                Label(g,"▲",new Rectangle(Width-36,y,34,mid-y-42),12,Offset==0?Line:Text,false,StringAlignment.Center);
-                Label(g,"▼",new Rectangle(Width-36,last-25,34,25),12,Offset+StepCount==Path.Count?Line:Text,false,StringAlignment.Center);
+                using(var pen=new Pen(Brass,3)) g.DrawLine(pen,Width-19,y+26+len*Offset,Width-19,y+26+len*(Offset+StepCount));
+                AtlasStyle.Icon(g,Mark.Up,Width-19,y+13,13,Offset==0?Line:Text);
+                AtlasStyle.Icon(g,Mark.Down,Width-19,last-13,13,Offset+StepCount==Path.Count?Line:Text);
             }
             for(int i=Offset;i<Offset+StepCount;i++,y+=StepHeight)
             {
+                if (y>clip.Bottom+1 || y+StepHeight<clip.Top-1) continue;
                 var step=Path[i];
                 bool next=i==1;
                 bool localPortal=next && CityPortal!=null;
                 bool jump=localPortal || (step.Via!=Move.Walk && step.Via!=Move.Start);
                 if (i==hoverStep || next)
-                    using(var bg=new SolidBrush(i==hoverStep?C(0x293d53):C(0x373224)))
+                    using(var bg=new SolidBrush(i==hoverStep?AtlasStyle.Hover:C(0x342f22)))
                         g.FillRectangle(bg,5,y,edge-5,StepHeight);
                 string tag=step.Stargate!=0?"J → Stargate "+step.Stargate:
                     step.Potion==PotionKind.Leader?Ui.T("Зелье к лидеру","Leader potion"):
@@ -325,11 +432,24 @@ namespace NwnParty
                     step.Via==Move.Enter?Ui.T("Вход","Enter"):step.Via==Move.Exit?Ui.T("Выход","Exit"):
                     step.Via==Move.Portal?Ui.T("Портал","Portal"):i==0?Ui.T("Вы здесь","You"):i==Path.Count-1?Ui.T("Цель","Goal"):next?Ui.T("Далее","Next"):"";
                 Color ink=next?Gold:i==0?Muted:Text;
-                Label(g,i==0?"◆":i.ToString(),new Rectangle(9,y,30,StepHeight),12,i==0?Gold:ink,true,StringAlignment.Center);
+                int middle=y+StepHeight/2;
+                using(var link=new Pen(next?Brass:Line,1.3f))
+                {
+                    if (i>0) g.DrawLine(link,23,y,23,middle-9);
+                    if (i<Path.Count-1) g.DrawLine(link,23,middle+9,23,y+StepHeight);
+                }
+                if (i==0)
+                    using(var point=new SolidBrush(Gold)) g.FillPolygon(point,new[]{new Point(23,middle-6),new Point(29,middle),
+                        new Point(23,middle+6),new Point(17,middle)});
+                else
+                {
+                    Panel(g,new Rectangle(14,middle-9,18,18),next?Gold:Ink,jump?Purple:next?Gold:Line,9,1);
+                    Label(g,i.ToString(),new Rectangle(11,middle-10,24,19),11,next?Ink:jump?Purple:Text,true,StringAlignment.Center);
+                }
                 string title=localPortal?step.Place.DisplayName+"  ·  "+CityPortal:step.Place.DisplayName;
                 if (step.Potion==PotionKind.Leader) title=step.Ally+"  ·  "+title;
-                int tagWidth=step.Potion==PotionKind.City?122:step.Potion!=PotionKind.None?108:step.Stargate!=0?98:71;
-                Label(g,title,new Rectangle(43,y,edge-51-tagWidth,StepHeight),12.5f,ink,next);
+                int tagWidth=tag==""?0:step.Potion==PotionKind.City?122:step.Potion!=PotionKind.None?108:step.Stargate!=0?98:71;
+                Label(g,title,new Rectangle(39,y,edge-47-tagWidth,StepHeight),13,ink,next,mapFace:true);
                 Label(g,tag,new Rectangle(edge-9-tagWidth,y,tagWidth,StepHeight),11.5f,jump?Purple:next?Gold:Muted,true,StringAlignment.Far);
             }
         }

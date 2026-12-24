@@ -76,7 +76,7 @@ namespace NwnParty
             using(var fmt=new StringFormat{LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter})
             using(var win=new SolidBrush(C(0xa6f6e3)))
             using(var loss=new SolidBrush(C(0xffbeb1)))
-            using(var stripe=new SolidBrush(C(0x182b3d)))
+            using(var stripe=new SolidBrush(C(0x1e303a)))
             using(var arrow=new Pen(Muted,1.35f))
             {
                 var heights=new float[kills.Count];
@@ -103,7 +103,7 @@ namespace NwnParty
                 float x=space.Left;
                 battlePopup=new RectangleF(x,y,width,height);
                 Panel(g,RectangleF.Inflate(battlePopup,2,2),Color.FromArgb(170,Ink),Ink,9,1);
-                Panel(g,battlePopup,C(0x101e2d),C(0x86524b),7,1.2f);
+                Panel(g,battlePopup,Paper,Brass,3,1.2f);
                 Label(g,"PvP",new RectangleF(x+12,y+2,29,25),12,BattleRim,true);
                 string name=swordHover.DisplayName;
                 Label(g,name,new RectangleF(x+45,y+2,width-57,25),12,Text,true);

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="38" viewBox="0 0 140 38" role="img" aria-label="Instructions">
+  <rect x=".5" y=".5" width="139" height="37" rx="6" fill="#323a43" stroke="#59636e"/>
+  <path fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" d="M22 13c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V11c-3 0-6 0-8 2zm0 0v14"/>
+  <text x="83" y="24" fill="#fff" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="bold" text-anchor="middle">Instructions</text>
+</svg>

@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
+using Mark=NwnParty.AtlasStyle.Mark;
 
 namespace NwnParty
 {
@@ -26,13 +26,17 @@ namespace NwnParty
         {
             const string ru="йцукенгшщзхъфывапролджэячсмитьбюё";
             const string en="qwertyuiop[]asdfghjkl;'zxcvbnm,.\u0060";
-            var result=new StringBuilder();
-            foreach(char c in value.ToLowerInvariant())
+            string lower=value.ToLowerInvariant();
+            char[] result=null;
+            for(int j=0;j<lower.Length;j++)
             {
-                int i=ru.IndexOf(c);
-                result.Append(i<0?c:en[i]);
+                if (lower[j]<'\u0400') continue;
+                int i=ru.IndexOf(lower[j]);
+                if (i<0) continue;
+                if (result==null) result=lower.ToCharArray();
+                result[j]=en[i];
             }
-            return result.ToString();
+            return result==null?lower:new string(result);
         }
 
         public LocationIndex(Atlas map)
@@ -64,20 +68,23 @@ namespace NwnParty
         }
         void Add(Site site)
         {
+            string name=Normalize(site.Name),shortName=Normalize(site.Short);
             string alias=Normalize(site.Alias);
             int qualifier=site.Alias.IndexOf(" (",StringComparison.Ordinal);
-            names.Add(site,new[]{Normalize(site.Name),Normalize(site.Short),alias,
-                qualifier>0 ? Normalize(site.Alias.Substring(0,qualifier)) : alias,
+            // A duplicate spelling cannot beat its earlier, higher-ranked field.
+            names.Add(site,new[]{name,shortName==name?null:shortName,
+                alias==name || alias==shortName || alias.Length==0?null:alias,
+                qualifier>0 ? Normalize(site.Alias.Substring(0,qualifier)) : null,
                 site.Layer==Layer.Npc ? Normalize(site.Detail) :
                 site.Whole!=null ? Normalize(site.Name.Replace("Giants ","Giant ")) : ""});
         }
 
         static int Match(string text,string query,string[] words,string wordStart)
         {
-            if (text==query) return 0;
-            if (text.StartsWith(query,StringComparison.Ordinal)) return text[query.Length]==' '?1:2;
-            if (text.Contains(wordStart)) return 3;
-            if (text.Contains(query)) return 4;
+            int pos=text.IndexOf(query,StringComparison.Ordinal);
+            if (pos==0) return text.Length==query.Length?0:text[query.Length]==' '?1:2;
+            if (pos>0) return text[pos-1]==' ' || text.Contains(wordStart)?3:4;
+            if (words.Length==1) return 100;
             foreach(string word in words) if (!text.Contains(word)) return 100;
             return 5;
         }
@@ -96,13 +103,14 @@ namespace NwnParty
             }
         }
         readonly List<MatchResult> ranked=new List<MatchResult>(256);
-        internal List<Site> Find(string raw,Dictionary<Site,int> distance=null,HashSet<Site> subset=null)
+        internal List<Site> Find(string raw,Dictionary<Site,int> distance=null,HashSet<Site> subset=null,List<Site> result=null)
         {
             string query=String.IsNullOrWhiteSpace(raw)?"":Normalize(EnglishKeys(raw));
-            string[] words=query.Split(' ');
-            string wordStart=" "+query;
+            string[] words=query.Length>0?query.Split(' '):null;
+            string wordStart=query.Length>0?" "+query:null;
             ranked.Clear();
-            if (query.Length==0 && !String.IsNullOrWhiteSpace(raw)) return new List<Site>();
+            if (result!=null) result.Clear();
+            if (query.Length==0 && !String.IsNullOrWhiteSpace(raw)) return result??new List<Site>();
             foreach(var pair in names)
             {
                 int steps=0;
@@ -112,8 +120,8 @@ namespace NwnParty
                 if (query.Length>0)
                 {
                     score=Match(pair.Value[0],query,words,wordStart)*3;
-                    score=Math.Min(score,Match(pair.Value[1],query,words,wordStart)*3+1);
-                    score=Math.Min(score,Match(pair.Value[2],query,words,wordStart)*3+2);
+                    if (pair.Value[1]!=null) score=Math.Min(score,Match(pair.Value[1],query,words,wordStart)*3+1);
+                    if (pair.Value[2]!=null) score=Math.Min(score,Match(pair.Value[2],query,words,wordStart)*3+2);
                     if (pair.Value[3]==query) score=Math.Min(score,2);
                     if (pair.Value[4].Length!=0)
                         score=Math.Min(score,Match(pair.Value[4],query,words,wordStart)*3+2);
@@ -125,7 +133,7 @@ namespace NwnParty
                 ranked.Add(new MatchResult{Site=pair.Key,Score=score,Steps=steps});
             }
             ranked.Sort();
-            var result=new List<Site>(ranked.Count);
+            if (result==null) result=new List<Site>(ranked.Count);
             foreach(var match in ranked) result.Add(match.Site);
             return result;
         }
@@ -145,6 +153,7 @@ namespace NwnParty
         bool countingDown;
         readonly List<BossRow> filtered=new List<BossRow>();
         readonly Dictionary<Site,List<BossRow>> atLocation=new Dictionary<Site,List<BossRow>>();
+        List<BossRow> groupedRows;
         int availableTimers;
         bool hasTimers {get {return availableTimers>0;}}
         bool onTimers;
@@ -153,8 +162,8 @@ namespace NwnParty
         // without bosses. A regular Ctrl+F search remains transient.
         internal bool Pinned {get {return marked!=null;}}
         internal int TimerCount {get {return filtered.Count;}}
-        static readonly Color Ink=Color.FromArgb(15,27,41),Mint=Color.FromArgb(83,239,198),
-            Light=Color.FromArgb(233,241,251),Muted=Color.FromArgb(180,201,222);
+        static readonly Color Ink=AtlasStyle.Ink,Mint=AtlasStyle.Jade,Light=AtlasStyle.Text,
+            Muted=AtlasStyle.Muted,Ivory=AtlasStyle.Ivory;
         readonly LocationIndex index;
         readonly Atlas map;
         Site origin;
@@ -170,18 +179,57 @@ namespace NwnParty
         int hoverRow=-1;
         string fullName;
         float factor;
-        Font body,small;
+        Font body,small,strong;
+        internal AtlasType Typography=new AtlasType();
+        int lastFace=-1;
+        enum ActionAt { None, Clear, Close, Locations, Timers, Refresh, Pick }
+        ActionAt hoverAction;
+        ActionAt Hit(Point p)
+        {
+            if (!ClientRectangle.Contains(p)) return ActionAt.None;
+            if (p.Y<Px(34))
+            {
+                if (p.X>=Px(494)) return ActionAt.Close;
+                if (input.TextLength>0 && p.X>=Px(420) && p.X<Px(450)) return ActionAt.Clear;
+            }
+            if (hasTimers && p.Y>=Px(36) && p.Y<Px(68))
+            {
+                if (p.X>=Px(8) && p.X<Px(142)) return ActionAt.Locations;
+                if (p.X>=Px(148) && p.X<Px(306)) return ActionAt.Timers;
+                if (p.X>=Px(314) && p.X<Px(518)) return ActionAt.Refresh;
+            }
+            if (RowAt(p.Y)>=0 && p.X<Width-Px(7)) return ActionAt.Pick;
+            return ActionAt.None;
+        }
         readonly Action Cancel;
         internal Site Selection {get {return selected<0?null:onTimers?index.Destination(filtered[selected].Boss):matches[selected];}}
         internal BossRow SelectedBoss {get {return onTimers && selected>=0?filtered[selected]:null;}}
         protected override bool ShowWithoutActivation {get {return Pinned;}}
+
+        bool KeepGameFocus(Point p)
+        {
+            // Only the search bar (including Clear) needs keyboard input.
+            return Pinned && (p.Y>=Px(34) || Hit(p)==ActionAt.Close);
+        }
+        protected override void WndProc(ref Message m)
+        {
+            // ShowWithoutActivation only affects Show(). Accept the click without
+            // making NWN and the pinned list trade foreground on every route.
+            const int WM_MOUSEACTIVATE=0x21, MA_NOACTIVATE=3;
+            if (m.Msg==WM_MOUSEACTIVATE && KeepGameFocus(PointToClient(MousePosition)))
+            {
+                m.Result=new IntPtr(MA_NOACTIVATE);
+                return;
+            }
+            base.WndProc(ref m);
+        }
 
         public LocationSearch(Atlas map,Action<Site,bool> choose,Action cancel,BossTimers bossTimers=null,Action refresh=null)
         {
             timers=bossTimers;
             requestBoss=refresh;
             this.map=map;
-            clock.Tick+=delegate { clock.Stop(); Invalidate(); };
+            clock.Tick+=delegate { clock.Stop(); Invalidate(CountdownBounds); };
             VisibleChanged+=delegate { if (!Visible) clock.Stop(); else Invalidate(); };
             index=new LocationIndex(map);
             picked=choose;
@@ -217,15 +265,18 @@ namespace NwnParty
         internal void Align(Point topLeft,float scale)
         {
             if (Location!=topLeft) Location=topLeft;
-            if (factor==scale && body!=null) return;
+            if (factor==scale && body!=null && lastFace==Typography.Face) return;
+            lastFace=Typography.Face;
             factor=scale;
             var previous=body;
-            body=new Font("Segoe UI",13*factor,FontStyle.Regular,GraphicsUnit.Pixel);
+            body=new Font(Typography.Family,13.5f*factor,FontStyle.Regular,GraphicsUnit.Pixel);
             input.Font=body;
             if (previous!=null) previous.Dispose();
             if (small!=null) small.Dispose();
-            small=new Font("Segoe UI",11*factor,FontStyle.Regular,GraphicsUnit.Pixel);
-            input.SetBounds(Px(34),(Px(32)-input.PreferredHeight)/2,Px(428),input.PreferredHeight);
+            small=new Font(Typography.Family,12*factor,FontStyle.Regular,GraphicsUnit.Pixel);
+            if (strong!=null) strong.Dispose();
+            strong=new Font(Typography.Strong,13*factor,FontStyle.Bold,GraphicsUnit.Pixel);
+            input.SetBounds(Px(97),(Px(34)-input.PreferredHeight)/2,Px(319),input.PreferredHeight);
             if (matches!=null) SizeToList();
         }
         bool Available(Site site)
@@ -240,8 +291,9 @@ namespace NwnParty
             distance=map.Distances(origin,faction);
             areaCount=0;
             if (marked!=null) foreach(var site in marked) if (Available(site)) areaCount++;
-            availableTimers=timers==null || marked==null ? 0 :
-                timers.Rows.FindAll(row=>Available(index.Destination(row.Boss))).Count;
+            availableTimers=0;
+            if (timers!=null && marked!=null)
+                foreach(var row in timers.Rows) if (Available(index.Destination(row.Boss))) availableTimers++;
             if (!hasTimers) onTimers=false;
         }
         internal void UpdateOrigin(Site start,Faction own)
@@ -276,13 +328,13 @@ namespace NwnParty
                 else input.Clear();
             }
             if (onTimers && requestBoss!=null) requestBoss();
-            else FocusInput();
         }
         void Filter()
         {
             hoverRow=-1;
+            hoverAction=ActionAt.None;
+            Cursor=Cursors.Default;
             filtered.Clear();
-            atLocation.Clear();
             if (onTimers)
             {
                 var words=LocationIndex.Normalize(LocationIndex.EnglishKeys(input.Text)).Split(' ');
@@ -303,16 +355,22 @@ namespace NwnParty
             }
             else
             {
-                matches=index.Find(input.Text,distance,marked);
-                if (hasTimers)
-                    foreach(var row in timers.Rows)
+                matches=index.Find(input.Text,distance,marked,matches);
+                // A new report replaces Rows. Typing, switching tabs or moving
+                // to another area does not change which bosses share a location.
+                if (hasTimers && groupedRows!=timers.Rows)
+                {
+                    atLocation.Clear();
+                    groupedRows=timers.Rows;
+                    foreach(var row in groupedRows)
                     {
                         Site site=index.Destination(row.Boss);
-                        if (!Available(site)) continue;
+                        if (site==null) continue;
                         List<BossRow> group;
                         if (!atLocation.TryGetValue(site,out group)) atLocation[site]=group=new List<BossRow>();
                         group.Add(row);
                     }
+                }
             }
             first=0;
             selected=Total==0?-1:0;
@@ -341,6 +399,8 @@ namespace NwnParty
                 case Keys.Down: MoveBy(1); break;
                 case Keys.PageUp: MoveBy(-VisibleRows); break;
                 case Keys.PageDown: MoveBy(VisibleRows); break;
+                case Keys.Home: if (!e.Control) return; MoveBy(-Total); break;
+                case Keys.End: if (!e.Control) return; MoveBy(Total); break;
                 case Keys.Enter: Pick(e.Control); break;
                 case Keys.Escape: Cancel(); break;
                 default: return;
@@ -361,32 +421,35 @@ namespace NwnParty
         {
             base.OnMouseMove(e);
             int row=RowAt(e.Y);
-            if (row==hoverRow) return;
+            ActionAt hit=Hit(e.Location);
+            if (row==hoverRow && hoverAction==hit) return;
+            hoverAction=hit;
+            Cursor=hit==ActionAt.None?Cursors.Default:Cursors.Hand;
             hoverRow=row;
             Invalidate();
         }
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
-            if (hoverRow<0) return;
+            if (hoverRow<0 && hoverAction==ActionAt.None) return;
+            hoverAction=ActionAt.None;
+            Cursor=Cursors.Default;
             hoverRow=-1;
             Invalidate();
         }
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
-            if (e.Button!=MouseButtons.Left) return;
-            if (hasTimers && e.Y>=Px(36) && e.Y<Px(68))
+            if (e.Button!=MouseButtons.Left || !ClientRectangle.Contains(e.Location)) return;
+            ActionAt hit=Hit(e.Location);
+            switch(hit)
             {
-                if (e.X>=Px(8) && e.X<Px(142)) SelectTab(false);
-                else if (e.X>=Px(148) && e.X<Px(306)) SelectTab(true);
-                return;
-            }
-            if (e.Y<Px(TopGap))
-            {
-                if (e.Y<Px(32) && e.X>ClientSize.Width-Px(33)) Cancel();
-                else input.Focus();
-                return;
+                case ActionAt.Close: Cancel(); return;
+                case ActionAt.Clear: input.Clear(); input.Focus(); return;
+                case ActionAt.Locations: SelectTab(false); return;
+                case ActionAt.Refresh:
+                case ActionAt.Timers: SelectTab(true); return;
+                case ActionAt.None: if (e.Y<Px(34)) input.Focus(); return;
             }
             int row=RowAt(e.Y);
             if (row>=0)
@@ -401,12 +464,17 @@ namespace NwnParty
             Site target=Selection;
             if (target!=null) picked(target,preview);
         }
-        void TabButton(Graphics g,int x,int width,string label,bool active)
+        void Symbol(Graphics g,Mark mark,int x,int y,int side,Color color)
         {
-            using(var bg=new SolidBrush(active?Color.FromArgb(20,65,62):Color.FromArgb(25,41,57)))
+            AtlasStyle.Icon(g,mark,Px(x),Px(y),side*factor,color);
+        }
+        void TabButton(Graphics g,int x,int width,string label,bool active,ActionAt action)
+        {
+            using(var bg=new SolidBrush(hoverAction==action?AtlasStyle.Hover:active?AtlasStyle.Verdigris:AtlasStyle.Paper))
                 g.FillRectangle(bg,Px(x),Px(38),Px(width),Px(28));
             if (active) using(var line=new Pen(Mint,Px(2))) g.DrawLine(line,Px(x),Px(66),Px(x+width),Px(66));
-            Write(g,label,x+12,38,width-18,28,active?Mint:Light,body);
+            Symbol(g,action==ActionAt.Timers?Mark.Reset:Mark.Pin,x+15,52,15,active?Mint:Muted);
+            Write(g,label,x+30,38,width-34,28,active?Mint:Light,strong);
         }
         // A step means one area transition, including both legs of a hub trip.
         int DrawDistance(Graphics g,Site site,int y,Color color)
@@ -424,13 +492,15 @@ namespace NwnParty
             using(var ink=new SolidBrush(color)) g.FillEllipse(ink,Px(13),Px(y+Row/2-4),Px(8),Px(8));
             return 29;
         }
-        void DrawTimer(Graphics g,BossRow row,int y,DateTime now,List<BossRow> group=null)
+        // Only the status and ETA columns change between server reports.
+        Rectangle CountdownBounds
+        {
+            get {return Rectangle.FromLTRB(Px(363),Px(TopGap),Px(515),Px(TopGap+Math.Min(Total-first,VisibleRows)*Row));}
+        }
+        void DrawTimer(Graphics g,BossRow row,int y,DateTime now,List<BossRow> group,bool statusOnly)
         {
             Site area=index.Destination(row.Boss);
             MapLegend layer=MapLegend.Entry(area.Layer);
-            string location=area.Name.Replace("*_BossArea ","Boss Area · ");
-            string title=onTimers?row.Name:location;
-            string subtitle=onTimers?location:row.Name;
             string status=row.Status(now);
             string detail=layer.Name;
             Color tint=!row.Minutes.HasValue?Muted:row.Minutes==BossRow.Ready?Mint:
@@ -438,8 +508,8 @@ namespace NwnParty
                 Color.FromArgb(255,154,119):Color.FromArgb(255,212,125);
             if (group!=null && group.Count>1)
             {
-                subtitle="Herald of Anger, Death, Doom";
-                int ready=group.FindAll(r=>r.Minutes==BossRow.Ready).Count;
+                int ready=0;
+                foreach(var boss in group) if (boss.Minutes==BossRow.Ready) ready++;
                 status=ready>0?ready+"/"+group.Count+" ready!":group.Count+" timers";
                 tint=ready>0?Mint:Muted;
             }
@@ -448,11 +518,16 @@ namespace NwnParty
                 countingDown=true;
                 detail=row.Countdown(now)+"  ·  ETA "+row.Due.ToLocalTime().ToString("HH:mm");
             }
-            int x=DrawDistance(g,area,y,layer.Color);
-            WriteName(g,title,x,y+2,351-x,20,Light,body);
-            WriteName(g,subtitle,x,y+21,351-x,17,Muted,small);
-            Write(g,status,362,y+2,144,20,tint,body);
-            Write(g,detail,362,y+21,150,17,layer.Color,small);
+            if (!statusOnly)
+            {
+                string location=area.Name.Replace("*_BossArea ","Boss Area · ");
+                string subtitle=group!=null && group.Count>1?"Herald of Anger, Death, Doom":onTimers?location:row.Name;
+                int x=DrawDistance(g,area,y,layer.Color);
+                WriteName(g,onTimers?row.Name:location,x,y+2,358-x,20,Light,strong);
+                WriteName(g,subtitle,x,y+21,358-x,17,Muted,small);
+            }
+            Write(g,status,367,y+2,143,20,tint,strong);
+            Write(g,detail,367,y+21,143,17,Muted,small);
         }
         // Keep keyboard selection and game focus unchanged while revealing a
         // clipped name in the existing footer. Never cover an active !boss notice.
@@ -470,52 +545,92 @@ namespace NwnParty
                 TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|
                 TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
         }
+        void DrawSearchHeader(Graphics g)
+        {
+            Symbol(g,Mark.Search,19,17,16,Ivory);
+            Write(g,Ui.T("Поиск","Search"),33,0,55,34,Ivory,strong);
+            using(var divider=new Pen(AtlasStyle.Steel,Math.Max(1,factor)))
+            {
+                g.DrawLine(divider,Px(85),Px(9),Px(85),Px(25));
+                g.DrawLine(divider,1,Px(34),Width-2,Px(34));
+                g.DrawLine(divider,Px(492),Px(9),Px(492),Px(25));
+            }
+            if (input.TextLength!=0) Symbol(g,Mark.Reset,435,17,14,hoverAction==ActionAt.Clear?Ivory:Muted);
+            Symbol(g,Mark.Close,509,17,16,hoverAction==ActionAt.Close?AtlasStyle.Warning:Light);
+            Write(g,Total.ToString(),458,0,31,34,Muted,strong);
+            if (hasTimers)
+            {
+                TabButton(g,8,134,Ui.T("Локации  ·  ","Locations  ·  ")+areaCount,!onTimers,ActionAt.Locations);
+                TabButton(g,148,158,Ui.T("Таймеры  ·  ","Timers  ·  ")+availableTimers,onTimers,ActionAt.Timers);
+                string stamp=timers.Received==DateTime.MinValue?Ui.T("Обновить через !boss","Refresh with !boss"):
+                    Ui.T("Ответ !boss  ·  ","Last !boss  ·  ")+timers.Received.ToLocalTime().ToString("HH:mm:ss");
+                bool refresh=hoverAction==ActionAt.Refresh;
+                if (refresh) using(var bg=new SolidBrush(AtlasStyle.Hover)) g.FillRectangle(bg,Px(314),Px(38),Px(204),Px(28));
+                Write(g,stamp,324,38,190,28,refresh?Mint:Muted,small);
+            }
+        }
+
+        void DrawSearchHint(Graphics g,Pen border,int foot)
+        {
+            g.DrawLine(border,1,Px(foot+2),Width-2,Px(foot+2));
+            string hint=onTimers?(timers.Notice!=""?timers.Notice:Ui.T("Сначала готовые, затем по времени   ·   Клик — маршрут   ·   × — закрыть","Ready first, then by time   ·   Click to route   ·   × to close")):
+                hasTimers?Ui.T("Сначала ближайшие   ·   Клик — маршрут   ·   Ctrl+клик — показать","Nearest first   ·   Click to route   ·   Ctrl+click to preview"):
+                Ui.T("↑ ↓   Выбор       Enter   Маршрут       Ctrl+Enter   Показать       Esc   Закрыть","↑ ↓   Select       Enter   Route       Ctrl+Enter   Preview       Esc   Close");
+            bool freeHint=!onTimers || timers.Notice=="";
+            if (freeHint && Total==0) hint=input.TextLength==0?Ui.T("Esc — закрыть","Esc to close"):
+                Ui.T("Очисти запрос кнопкой рядом со счётчиком     ·     Esc — закрыть","Clear the search next to the count     ·     Esc to close");
+            if (freeHint && (hoverAction==ActionAt.Timers || hoverAction==ActionAt.Refresh))
+                hint=Ui.T("Запросить таймеры командой !boss в чате NWN","Request timers by sending !boss in NWN chat");
+            if (freeHint && hoverAction==ActionAt.Clear) hint=Ui.T("Очистить поиск","Clear the search");
+            bool showName=fullName!=null && freeHint;
+            Write(g,showName?fullName:hint,14,foot+2,500,30,showName?Light:Muted,small);
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
+            DrawResults(e.Graphics,e.ClipRectangle,DateTime.UtcNow);
+        }
+
+        void DrawResults(Graphics g,Rectangle clip,DateTime now)
+        {
             if (matches==null) return;
-            Graphics g=e.Graphics;
             g.SmoothingMode=SmoothingMode.AntiAlias;
             int rows=Math.Min(Total-first,VisibleRows);
-            var now=DateTime.UtcNow;
+            bool statusOnly=hasTimers && clip==CountdownBounds;
             countingDown=false;
             fullName=null;
             int foot=TopGap+Row*Math.Max(rows,1);
-            using(var border=new Pen(Color.FromArgb(59,89,107),Math.Max(1,factor)))
+            using(var border=new Pen(AtlasStyle.Brass,Math.Max(1,factor)))
             using(var icon=new Pen(Mint,1.55f*factor))
-            using(var focus=new SolidBrush(Color.FromArgb(26,68,72)))
-            using(var hover=new SolidBrush(Color.FromArgb(32,54,74)))
-            using(var stripe=new SolidBrush(Color.FromArgb(21,37,54)))
+            using(var focus=new SolidBrush(AtlasStyle.Verdigris))
+            using(var hover=new SolidBrush(AtlasStyle.Hover))
+            using(var stripe=new SolidBrush(AtlasStyle.Paper))
             {
                 g.DrawRectangle(border,0,0,Width-1,Height-1);
-                g.DrawEllipse(icon,Px(12),Px(10),Px(10),Px(10));
-                g.DrawLine(icon,Px(21),Px(19),Px(26),Px(24));
-                g.DrawLine(icon,Px(505),Px(12),Px(513),Px(20));
-                g.DrawLine(icon,Px(505),Px(20),Px(513),Px(12));
-                g.DrawLine(icon,1,Px(32),Width-2,Px(32));
-                Write(g,Total.ToString(),469,0,31,32,Muted,small);
-                if (hasTimers)
+                if (!statusOnly) DrawSearchHeader(g);
+                if (Total==0)
                 {
-                    TabButton(g,8,134,Ui.T("Локации  ·  ","Locations  ·  ")+areaCount,!onTimers);
-                    TabButton(g,148,158,Ui.T("↻  Таймеры  ·  ","↻  Timers  ·  ")+availableTimers,onTimers);
-                    string stamp=timers.Received==DateTime.MinValue?Ui.T("Обновить через !boss","Refresh with !boss"):
-                        Ui.T("Ответ !boss  ·  ","Last !boss  ·  ")+timers.Received.ToLocalTime().ToString("HH:mm:ss");
-                    Write(g,stamp,324,38,190,28,Muted,small);
+                    string empty=input.TextLength==0?Ui.T("Доступных локаций нет. Проверь фильтры и настройки пути.","No areas available. Check filters and route settings."):
+                        hasTimers?Ui.T("Нет совпадений. Введи имя босса или локацию.","No matches. Try a boss or area name."):
+                        Ui.T("Нет совпадений. Введи другую часть названия.","No matches. Try another part of the name.");
+                    Write(g,empty,14,TopGap,495,Row,Muted,body);
                 }
-                if (Total==0) Write(g,hasTimers?Ui.T("Нет совпадений. Введи имя босса или локацию.","No matches. Try a boss or area name."):Ui.T("Нет совпадений. Введи другую часть названия.","No matches. Try another part of the name."),14,TopGap,495,Row,Muted,body);
                 for(int r=0;r<rows;r++)
                 {
                     int i=first+r,y=TopGap+r*Row;
                     if (i==selected)
+                    {
                         g.FillRectangle(focus,Px(5),Px(y),Width-Px(10),Px(Row));
+                        using(var accent=new SolidBrush(Mint)) g.FillRectangle(accent,Px(5),Px(y),Px(2),Px(Row));
+                    }
                     else if (r==hoverRow)
                         g.FillRectangle(hover,Px(5),Px(y),Width-Px(10),Px(Row));
                     else if ((i&1)!=0)
                         g.FillRectangle(stripe,Px(5),Px(y),Width-Px(10),Px(Row));
                     List<BossRow> group=null;
-                    if (onTimers || atLocation.TryGetValue(matches[i],out group))
+                    if (onTimers || (hasTimers && atLocation.TryGetValue(matches[i],out group)))
                     {
-                        DrawTimer(g,onTimers?filtered[i]:group[0],y,now,group);
-                        if (i==selected) Write(g,"›",507,y,13,Row,Mint,body);
+                        DrawTimer(g,onTimers?filtered[i]:group[0],y,now,group,statusOnly);
                         continue;
                     }
                     Site site=matches[i];
@@ -523,16 +638,15 @@ namespace NwnParty
                     {
                         var item=MapLegend.Entry(site.Layer);
                         int x=DrawDistance(g,site,y,item.Color);
-                        WriteName(g,site.DisplayName,x,y,363-x,Row,i==selected?Mint:Light,body);
-                        Write(g,item.Name,368,y,134,Row,item.Color,small);
+                        WriteName(g,site.DisplayName,x,y,370-x,Row,i==selected?Mint:Light,body);
+                        Write(g,item.Name,379,y,132,Row,item.Color,small);
                     }
                     else
                     {
                         int x=DrawDistance(g,site,y,Muted);
-                        WriteName(g,site.DisplayName,x,y,(site.IsHub?431:492)-x,Row,i==selected?Mint:Light,body);
+                        WriteName(g,site.DisplayName,x,y,(site.IsHub?434:510)-x,Row,i==selected?Mint:Light,body);
                     }
-                    if (site.IsHub) Write(g,Ui.T("Телепорт","Teleport"),434,y,70,Row,Muted,small);
-                    if (i==selected) Write(g,"›",507,y,13,Row,Mint,body);
+                    if (site.IsHub) Write(g,Ui.T("Телепорт","Teleport"),440,y,69,Row,Muted,small);
                 }
                 if (Total>VisibleRows)
                 {
@@ -541,12 +655,7 @@ namespace NwnParty
                     float y=Px(TopGap)+(VisibleRows*Row*factor-length)*first/(Total-VisibleRows);
                     g.DrawLine(icon,Width-Px(3),y,Width-Px(3),y+length);
                 }
-                g.DrawLine(border,1,Px(foot+2),Width-2,Px(foot+2));
-                string hint=onTimers?(timers.Notice!=""?timers.Notice:Ui.T("Сначала готовые, затем по времени   ·   Клик — маршрут   ·   × — закрыть","Ready first, then by time   ·   Click to route   ·   × to close")):
-                    hasTimers?Ui.T("Сначала ближайшие   ·   Клик — маршрут   ·   Ctrl+клик — показать","Nearest first   ·   Click to route   ·   Ctrl+click to preview"):
-                    Ui.T("↑ ↓   Выбор       Enter   Маршрут       Ctrl+Enter   Показать       Esc   Закрыть","↑ ↓   Select       Enter   Route       Ctrl+Enter   Preview       Esc   Close");
-                bool showName=fullName!=null && (!onTimers || timers.Notice=="");
-                Write(g,showName?fullName:hint,14,foot+2,500,30,showName?Light:Muted,small);
+                if (!statusOnly) DrawSearchHint(g,border,foot);
             }
             // All rows in one !boss response change on the same second boundary.
             // Ready-only pages and hidden lists need no periodic repaint.
@@ -566,6 +675,7 @@ namespace NwnParty
             {
                 if (body!=null) body.Dispose();
                 if (small!=null) small.Dispose();
+                if (strong!=null) strong.Dispose();
                 clock.Dispose();
             }
         }

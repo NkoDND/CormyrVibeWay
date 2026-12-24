@@ -10,20 +10,23 @@ namespace NwnParty
         internal const int BaseWidth=552, Header=89, BaseMapHeight=352, Info=34, RowHeight=34;
         internal const int Bands=Header+Info+RowHeight+6, MinMapHeight=300;
         internal int Width {get; private set;}
-        internal int MapHeight {get; private set;}
+        // Collapsing the itinerary lends its rows to the canvas. Window size,
+        // placement and the saved resize preference still use the same height.
+        int baseMapHeight;
+        internal int MapHeight {get {return baseMapHeight+foldedHeight;}}
         int ExtraWidth {get {return Width-BaseWidth;}}
         internal Point HeaderPoint(Point p) { return new Point(p.X-ExtraWidth,p.Y); }
         internal static readonly Rectangle SearchBar=new Rectangle(13,49,215,31);
         internal Rectangle SearchBox {get {return new Rectangle(SearchBar.X,SearchBar.Y,SearchBar.Width+ExtraWidth,SearchBar.Height);}}
-        internal static readonly Rectangle KeyButton=new Rectangle(131,10,74,30);
+        internal static readonly Rectangle KeyButton=new Rectangle(130,11,71,28);
         internal bool SearchShortcut;
         internal Rectangle Canvas {get {return new Rectangle(0,Header,Width,MapHeight);}}
         PointF Middle {get {return new PointF(Width/2f,Header+MapHeight/2f);}}
         internal Rectangle ResizeGrip {get {return new Rectangle(Width-25,Height-25,25,25);}}
         internal bool GripHover;
         static readonly Rectangle[] Buttons={
-            new Rectangle(210,10,90,30),new Rectangle(306,10,82,30),
-            new Rectangle(400,10,32,30),new Rectangle(437,10,32,30),new Rectangle(508,10,31,30)};
+            new Rectangle(209,8,86,34),new Rectangle(295,8,94,34),
+            new Rectangle(396,9,29,32),new Rectangle(467,9,29,32),new Rectangle(508,9,31,32)};
         internal readonly Atlas Map=new Atlas();
         readonly List<WorldMember> people=new List<WorldMember>();
         readonly List<Site> locations=new List<Site>();
@@ -37,6 +40,7 @@ namespace NwnParty
             internal float Zoom;
             internal Site Goal;
             internal string PreferredAlly;
+            internal Travel Extra;
         }
         Mode mode;
         PointF center;
@@ -44,20 +48,25 @@ namespace NwnParty
         int first,hoverButton=-1,hoverRow=-1;
         Site hover,previewSite;
         const int VisibleRows=6,AreaColumn=198;
-        int Rows { get {return HideParty?1:Math.Min(VisibleRows,Math.Max(1,people.Count));} }
+        int rowLimit=VisibleRows;
+        int RosterRows { get {return HideParty?1:Math.Min(VisibleRows,Math.Max(1,people.Count));} }
+        int Rows {get {return Math.Min(rowLimit,RosterRows);}}
         int RosterTop {get {return Canvas.Bottom+Info+RouteHeight;}}
         internal int Height {get {return RosterTop+Rows*RowHeight+6;}}
-        internal int ExtraHeight {get {return (Rows-1)*RowHeight+RouteHeight;}}
-        internal int ReservedHeight {get {return (Rows-1)*RowHeight+TitleHeight+MaxSteps*StepHeight+5;}}
-        internal int LayoutHeight {get {return Bands+MapHeight+ReservedHeight;}}
-        internal int BaseLayoutHeight {get {return Bands+BaseMapHeight+ReservedHeight;}}
+        internal int ExtraHeight {get {return (Rows-1)*RowHeight+FullRouteHeight;}}
+        const int MaxRouteHeight=TitleHeight+ChoiceHeight+(MaxSteps-1)*StepHeight+5;
+        internal int ReservedHeight {get {return (Rows-1)*RowHeight+MaxRouteHeight;}}
+        internal int LayoutHeight {get {return Bands+baseMapHeight+ReservedHeight;}}
+        internal int BaseLayoutHeight {get {return Bands+BaseMapHeight+(RosterRows-1)*RowHeight+MaxRouteHeight;}}
         internal string HotKey="Ctrl+M";
 
         // Store the size without transient route/party rows, in units of the tray preset.
         // This keeps the same map area when a route is added or a party member leaves.
         internal Size PreferredSize;
+        internal int InterfaceScale; // 0 keeps the original automatic sizing.
         const float MinRatio=.70f;
         const int Shortest=Bands+MinMapHeight;
+        internal const int MinLayoutHeight=Shortest+MaxRouteHeight;
         float baseScale=1;
 
         internal void ReadSize(int width,int height)
@@ -68,7 +77,12 @@ namespace NwnParty
 
         internal void RequestSize(Size pixels)
         {
-            float w=pixels.Width/baseScale,h=pixels.Height/baseScale;
+            RequestPixels(pixels.Width,pixels.Height);
+        }
+
+        void RequestPixels(float width,float height)
+        {
+            float w=width/baseScale,h=height/baseScale;
             float ratio=Math.Max(MinRatio,Math.Min(1,Math.Min(w/BaseWidth,h/(Shortest+ExtraHeight))));
             PreferredSize=new Size(Math.Max((int)Math.Ceiling(BaseWidth*MinRatio),(int)Math.Round(w)),
                 Math.Max((int)Math.Ceiling(Shortest*MinRatio),(int)Math.Round(h-ExtraHeight*ratio)));
@@ -76,24 +90,44 @@ namespace NwnParty
 
         internal void KeepVisibleSize(float scale)
         {
+            if (InterfaceScale!=0)
+            {
+                RequestPixels(Width*scale,Height*scale);
+                return;
+            }
             // Use the unrounded canvas size so saving can't add a pixel to the other axis.
             float ratio=scale/baseScale;
-            PreferredSize=new Size((int)Math.Round(Width*ratio),(int)Math.Round((Bands+MapHeight)*ratio));
+            PreferredSize=new Size((int)Math.Round(Width*ratio),(int)Math.Round((Bands+baseMapHeight)*ratio));
+        }
+
+        internal float FitInterface(Size available)
+        {
+            return Math.Min(InterfaceScale/100f,Math.Min((float)available.Width/BaseWidth,
+                (float)available.Height/MinLayoutHeight));
         }
 
         internal float Arrange(float preset,Size available)
         {
             baseScale=preset;
-            if (PreferredSize.IsEmpty)
+            // Work out the requested window in pixels using the same preset and
+            // stored dimensions in both modes. Only the logical viewport changes.
+            Size target=PreferredSize.IsEmpty?new Size(BaseWidth,Bands+BaseMapHeight):PreferredSize;
+            float ratio=Math.Min(1,Math.Min((float)target.Width/BaseWidth,(float)target.Height/Shortest));
+            float scale=InterfaceScale==0?preset*ratio:FitInterface(available);
+            int space=(int)(available.Height/scale+.0001f);
+            // Scroll the roster before reducing a manually selected scale.
+            int limit=InterfaceScale==0?VisibleRows:Math.Min(VisibleRows,1+Math.Max(0,space-MinLayoutHeight)/RowHeight);
+            if (rowLimit!=limit)
             {
-                ResizeCanvas(BaseWidth,BaseMapHeight);
-                return preset;
+                rowLimit=limit;
+                first=Math.Max(0,Math.Min(first,people.Count-Rows));
+                ClearHover();
             }
-            // Only shrink controls once the view would be too narrow for the toolbar or legend.
-            float ratio=Math.Min(1,Math.Min((float)PreferredSize.Width/BaseWidth,(float)PreferredSize.Height/Shortest));
-            float scale=preset*ratio;
-            int width=Math.Min((int)Math.Round(PreferredSize.Width/ratio),(int)(available.Width/scale));
-            int height=Math.Min((int)Math.Round(PreferredSize.Height/ratio),(int)(available.Height/scale)-ReservedHeight);
+            int width=(int)Math.Round(InterfaceScale==0?target.Width/ratio:target.Width*preset/scale);
+            int height=InterfaceScale==0?(int)Math.Round(target.Height/ratio):
+                (int)Math.Round((target.Height+ExtraHeight*ratio)*preset/scale)-ExtraHeight;
+            width=Math.Min(width,(int)(available.Width/scale+.0001f));
+            height=Math.Min(height,space-ReservedHeight);
             ResizeCanvas(Math.Max(BaseWidth,width),Math.Max(MinMapHeight,height-Bands));
             return scale;
         }
@@ -103,9 +137,9 @@ namespace NwnParty
 
         internal void ResizeCanvas(int width,int height)
         {
-            if (width==Width && height==MapHeight) return;
+            if (width==Width && height==baseMapHeight) return;
             Width=width;
-            MapHeight=height;
+            baseMapHeight=height;
             ClearHover();
             if (mode==Mode.All || mode==Mode.Initial) FitBox(RectangleF.Empty);
             else Clamp();
@@ -113,12 +147,14 @@ namespace NwnParty
 
         internal ViewState SaveView()
         {
-            return new ViewState { Mode=mode, Center=center, Zoom=Zoom, Goal=Goal, PreferredAlly=preferredAlly };
+            return new ViewState { Mode=mode, Center=center, Zoom=Zoom, Goal=Goal, PreferredAlly=preferredAlly, Extra=selectedExtra };
         }
 
         internal void RestoreView(ViewState state)
         {
             SelectGoal(state.Goal,state.PreferredAlly);
+            selectedExtra=state.Extra;
+            for(int i=1;i<choices.Count;i++) if (choices[i].Extra==selectedExtra) UseChoice(i);
             mode=state.Mode;
             if (state.Zoom==0) FitBox(RectangleF.Empty);
             else
@@ -164,7 +200,19 @@ namespace NwnParty
                 ? new Site(RectangleF.Empty,"hub",people[0].Area) : null;
             first=Math.Min(first,people.Count-Rows);
             first=Math.Max(0,first);
-            if (Goal!=null && (previous!=Origin || (Map.Options&Travel.Leader)!=0)) Recalculate();
+            // Even a disabled leader potion can be part of a suggested route.
+            if (Goal!=null)
+            {
+                // Don't ask for the same potion again after a jump. A later
+                // portal on the selected route may still need a one-off override.
+                if (selectedExtra!=Travel.None && Path.Count>1 && Path[1].Place==Origin)
+                    selectedExtra=Map.MissingOptions(Path,2);
+                int scroll=Offset;
+                var old=Path;
+                Recalculate();
+                if (previous==Origin && old.Count==Path.Count && old.Count>1 && old[1]==Path[1])
+                    ScrollRoute(scroll);
+            }
             // Frame the first known position once. Later updates move the pins, not the view.
             if (mode==Mode.Initial && locations.Exists(site=>site!=null)) Fit(false);
             if (Follow && previous!=Origin) FollowOrigin();
@@ -257,11 +305,19 @@ namespace NwnParty
         internal bool Wheel(Point point,int delta)
         {
             if (ScrollBattle(point,delta)) return true;
-            bool refresh=true;
+            bool refresh=false;
             if (!HideParty && point.Y>=RosterTop && people.Count>Rows)
+            {
+                int previous=first;
                 first=Math.Max(0,Math.Min(people.Count-Rows,first-Math.Sign(delta)));
-            else if (Goal!=null && point.Y>=RouteTop && point.Y<RosterTop)
+                refresh=previous!=first;
+            }
+            else if (!HideSteps && Goal!=null && point.Y>=RouteTop && point.Y<RosterTop)
+            {
+                int previous=Offset;
                 ScrollRoute(-Math.Sign(delta));
+                refresh=previous!=Offset;
+            }
             else if (Canvas.Contains(point))
                 refresh=ZoomAt(point,delta>0 ? 1.33f : 1/1.33f);
             return Hover(point) || refresh;
@@ -280,6 +336,17 @@ namespace NwnParty
         {
             Point local=HeaderPoint(point);
             for(int i=0;i<Buttons.Length;i++) if (Buttons[i].Contains(local)) return i;
+            if (KeyButton.Contains(point)) return KeyAction;
+            if (SearchBox.Contains(point)) return SearchAction;
+            if (LegendButton.Contains(local)) return FilterAction;
+            if (FactionButton.Contains(local)) return FactionAction;
+            if (Compass.Contains(point)) return CenterAction;
+            if (Layers!=Layer.None && MatchList.Contains(point)) return ListAction;
+            if (HasSteps && StepsButton.Contains(point)) return StepsAction;
+            if (Goal!=null && Overview.Contains(point)) return OverviewAction;
+            if (Goal!=null && Clear.Contains(point)) return ClearAction;
+            int choice=ChoiceAt(point);
+            if (choice>=0) return ChoiceAction+choice;
             return -1;
         }
         int BadgeAt(Point point)
@@ -312,6 +379,81 @@ namespace NwnParty
             hover=site; hoverRow=row; hoverButton=button; hoverStep=step;
             return true;
         }
+        internal struct PaintAreas
+        {
+            internal Rectangle First,Second,Footer;
+        }
+
+        internal bool PointerDamage(Point p,int wheel,float scale,out PaintAreas areas)
+        {
+            areas=new PaintAreas();
+            Site previous=hover;
+            int header=HeaderHover,previousRow=hoverRow,previousStep=hoverStep,previousButton=hoverButton;
+            bool changed=wheel==0?Hover(p):Wheel(p,wheel);
+            if (!changed) return false;
+            if (wheel!=0 && Canvas.Contains(p))
+            {
+                bool footer=previousRow>=0 || hoverRow>=0 || previousStep>=0 || previousButton>=OverviewAction;
+                areas.First=footer?Pixels(scale):MapPixels(scale,true);
+                return true;
+            }
+            // A location changes the hint but not the route buttons. Scrolling
+            // moves the hovered location even when the pointer stays still.
+            int button=Math.Max(previousButton,hoverButton);
+            int bottom=RouteTop;
+            if (previousRow>=0 || hoverRow>=0 || (wheel!=0 && p.Y>=RosterTop)) bottom=Height;
+            else if (previousStep>=0 || hoverStep>=0 || (wheel!=0 && p.Y>=RouteTop)) bottom=RosterTop;
+            else if (button>=ChoiceAction) bottom=StepsTop;
+            else if (button>=OverviewAction) bottom=RouteTop+TitleHeight;
+            areas.Footer=FooterPixels(scale,bottom);
+            if (previous==null && hover==null)
+            {
+                if (header!=HeaderHover) areas.First=new Rectangle(0,0,areas.Footer.Width,(int)Math.Floor((Header-1)*scale));
+                else if (previousButton>=ChoiceAction && hoverButton>=ChoiceAction && wheel==0)
+                {
+                    // The title between the hint and the choices is unchanged.
+                    areas.Footer=FooterPixels(scale,RouteTop);
+                    areas.First=Rectangle.FromLTRB(0,(int)Math.Floor((RouteTop+TitleHeight)*scale),
+                        areas.Footer.Width,(int)Math.Floor(StepsTop*scale));
+                }
+                return true;
+            }
+            // Revealing a dimmed landmark can reposition other labels on the
+            // overview. Event popups and gate badges also extend beyond tiles.
+            bool relayout=Zoom<.66f && Layers!=Layer.None && !NoDimming &&
+                ((previous!=null && previous.Landmark) || (hover!=null && hover.Landmark));
+            if (header!=HeaderHover || relayout || eventSites.Contains(previous) || eventSites.Contains(hover))
+            {
+                areas.First=Pixels(scale);
+                areas.Footer=Rectangle.Empty;
+                return true;
+            }
+            areas.First=HighlightPixels(previous,previousRow,scale);
+            if (previous==hover && previousRow==hoverRow) return true;
+            var next=HighlightPixels(hover,hoverRow,scale);
+            if (areas.First.IsEmpty) areas.First=next;
+            else if (!next.IsEmpty)
+            {
+                // A teleport can put consecutive steps on opposite sides of the
+                // map. Avoid repainting the entire span between distant tiles.
+                var both=Rectangle.Union(areas.First,next);
+                int covered=areas.First.Width*areas.First.Height+next.Width*next.Height;
+                if (both.Width*both.Height>3*covered) areas.Second=next;
+                else areas.First=both;
+            }
+            return true;
+        }
+
+        Rectangle HighlightPixels(Site site,int row,float scale)
+        {
+            if (site==null) return Rectangle.Empty;
+            var box=Box(site);
+            // Stacked portraits can sit several rows outside their tile.
+            if (row>0 && row<badges.Count && !badges[row].IsEmpty) box=RectangleF.Union(box,badges[row]);
+            box.Inflate(8,8);
+            return Rectangle.Intersect(Pixels(scale),Rectangle.FromLTRB((int)Math.Floor(box.Left*scale),
+                (int)Math.Floor(box.Top*scale),(int)Math.Ceiling(box.Right*scale),(int)Math.Ceiling(box.Bottom*scale)));
+        }
         internal void ClearHover()
         {
             hover=null; hoverRow=-1; hoverButton=-1; hoverStep=-1;
@@ -330,6 +472,14 @@ namespace NwnParty
         {
             int button=HeaderButtonAt(p);
             if (button==4) return true;
+            if (button==StepsAction) { SetHiddenSteps(!HideSteps); return false; }
+            if (button==CenterAction)
+            {
+                if (Origin==outside) return false;
+                if (Origin!=null && !Origin.IsHub) { Zoom=Math.Max(Zoom,1.22f); previewSite=null; FollowOrigin(); }
+                else if (Origin!=null) Fit(false);
+                return false;
+            }
             if (button!=2 && button!=3) previewSite=null;
             if (button==0 || button==1) { if (button==0 && HideParty) SetHiddenParty(false); Fit(button==1); }
             else if (button==2 || button==3) ZoomAt(Middle,button==3 ? 1.33f : 1/1.33f);

@@ -21,6 +21,8 @@ namespace NwnParty
         static readonly string[] CornersRu={"Слева вверху","Справа вверху","Слева внизу","Справа внизу","Под мини-картой"};
         static readonly string[] CornersEn={"Top left","Top right","Bottom left","Bottom right","Below minimap"};
         static readonly string[] SizesRu={"Компактный","Обычный","Крупный"},SizesEn={"Compact","Normal","Large"};
+        // Store the percentage itself so adding another choice won't change a profile.
+        static readonly int[] InterfaceScales={0,100,110,125,140,150,175,200};
         static string[] Corners {get {return Ui.English?CornersEn:CornersRu;}}
         static string[] Sizes {get {return Ui.English?SizesEn:SizesRu;}}
         readonly string file=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -66,11 +68,13 @@ namespace NwnParty
         int paintedRevision=-1;
         readonly System.Diagnostics.Stopwatch bossClock=System.Diagnostics.Stopwatch.StartNew();
         long nextRead,focusDeadline;
+        IntPtr focusFrom;
         bool closingSearch,editingShortcut,pausedForSearch,suspendedList;
         float factor=1;
         Point start,last;
         long due;
         public ToolStripMenuItem MenuItem { get {return menu;} }
+        internal readonly ToolStripMenuItem ScaleMenu,FontMenu,LabelSizeMenu;
         internal readonly SymbolMenu SymbolSettings;
         internal readonly TravelMenu TravelSettings;
         internal bool Opened { get {return opened;} }
@@ -91,8 +95,29 @@ namespace NwnParty
             AutoScaleMode=AutoScaleMode.None;
             ShowInTaskbar=false;
             DoubleBuffered=true;
-            BackColor=Color.FromArgb(11,20,31);
+            BackColor=AtlasStyle.Ink;
+            transition.Tick+=AnimateHeader;
             LoadOptions();
+            ScaleMenu=Choice(Array.ConvertAll(InterfaceScales,n=>n+"%"),
+                Array.IndexOf(InterfaceScales,view.InterfaceScale),delegate(int i) {
+                    view.InterfaceScale=InterfaceScales[i];
+                    view.ClearHover();
+                    due=0;
+                    if (Visible && !gameSize.IsEmpty) PositionMap();
+                    Invalidate();
+                });
+            ScaleMenu.DropDownOpening+=delegate { RefreshScaleChoices(); };
+            FontMenu=Choice(AtlasType.Faces,view.Type.Face,delegate(int i) {
+                view.Type.Face=i;
+                view.ResetFonts();
+                if (search!=null && search.Visible) search.Align(SearchPosition(),factor);
+                Invalidate();
+            });
+            LabelSizeMenu=Choice(Array.ConvertAll(AtlasType.Sizes,n=>n+"%"),view.Type.Size,delegate(int i) {
+                view.Type.Size=i;
+                view.ResetFonts();
+                Invalidate();
+            });
             SymbolSettings=new SymbolMenu(view,delegate { Invalidate(); SaveOptions(); });
             TravelSettings=new TravelMenu(view,delegate {
                 if (search!=null && (search.Visible || suspendedList))
@@ -128,6 +153,12 @@ namespace NwnParty
         internal void RefreshLanguage()
         {
             view.RefreshSideLabels();
+            ScaleMenu.Text=Ui.T("Масштаб интерфейса","Interface scale");
+            RefreshScaleChoices();
+            ScaleMenu.ToolTipText=Ui.T("Размер кнопок, подписей и поиска. Колесо меняет масштаб самой карты.",
+                "Scale controls, labels and search. Use the wheel to zoom the map.");
+            FontMenu.Text=Ui.T("Шрифт карты","Map typeface");
+            LabelSizeMenu.Text=Ui.T("Размер названий на карте","Map label size");
             SymbolSettings.RefreshLanguage();
             TravelSettings.RefreshLanguage();
             toggle.Text=Ui.T("Показать карту","Show map");
@@ -146,6 +177,19 @@ namespace NwnParty
                 search.Invalidate();
             }
             SetTitle();
+        }
+
+        void RefreshScaleChoices()
+        {
+            int current=(int)Math.Round(factor*100);
+            for(int i=0;i<InterfaceScales.Length;i++)
+            {
+                int value=InterfaceScales[i];
+                string text=value==0?Ui.T("Автоматически","Automatic"):value+"%";
+                if (Visible && value==view.InterfaceScale && value!=current)
+                    text+=Ui.T("  (сейчас ","  (currently ")+current+"%)";
+                ScaleMenu.DropDownItems[i].Text=text;
+            }
         }
 
         void UpdateFactionTitle()
@@ -228,7 +272,12 @@ namespace NwnParty
                         if ((i&~(int)Travel.All)==0) view.SetTravel((Travel)i);
                     }
                     if (pair[0]=="HideParty") view.SetHiddenParty(i==1);
+                    if (pair[0]=="HideSteps") view.SetHiddenSteps(i==1);
                     if (pair[0]=="Follow") view.Follow=i==1;
+                    if (pair[0]=="NoDimming") view.NoDimming=i==1;
+                    if (pair[0]=="InterfaceScale" && Array.IndexOf(InterfaceScales,i)>=0) view.InterfaceScale=i;
+                    if (pair[0]=="Typeface" && i<AtlasType.Faces.Length) view.Type.Face=i;
+                    if (pair[0]=="LabelSize" && i<AtlasType.Sizes.Length) view.Type.Size=i;
                     if (pair[0]=="Opacity" && i>=30 && i<=100) view.OpacityPercent=i;
                 }
                 view.ReadSize(width,height);
@@ -244,9 +293,11 @@ namespace NwnParty
                 Directory.CreateDirectory(Path.GetDirectoryName(file));
                 File.WriteAllLines(file,new[]{"Hotkey="+(int)key,"Placement="+corner,"Size="+scaleIndex,
                     "WindowWidth="+view.PreferredSize.Width,"WindowHeight="+view.PreferredSize.Height,
+                    "InterfaceScale="+view.InterfaceScale,
                     "Arrow="+(guide.Checked?1:0),"Layers="+(int)view.Layers,
                     "Symbols="+(int)view.Symbols,"Travel="+(int)view.Map.Options,
-                    "HideParty="+(view.HideParty?1:0),"Follow="+(view.Follow?1:0),
+                    "HideParty="+(view.HideParty?1:0),"HideSteps="+(view.HideSteps?1:0),"Follow="+(view.Follow?1:0),
+                    "NoDimming="+(view.NoDimming?1:0),"Typeface="+view.Type.Face,"LabelSize="+view.Type.Size,
                     "Opacity="+view.OpacityPercent});
                 return;
             }
@@ -323,7 +374,7 @@ namespace NwnParty
                         // Keep the current tab and scroll position when setting a route.
                         due=0;
                         Invalidate();
-                        if (Editing) SetForegroundWindow(game);
+                        if (Editing) RestoreGameFocus();
                     }
                 },delegate { StopSearch(true); },bosses.Timers,RequestBoss);
                 search.Activated+=delegate { PauseTypingKey(); };
@@ -332,24 +383,51 @@ namespace NwnParty
             }
             if (!search.Visible)
             {
-                PauseTypingKey();
+                if (!onlyMarked) PauseTypingKey();
                 view.ClearHover();
+                search.Typography=view.Type;
                 search.Prepare(SearchPosition(),factor,"",onlyMarked?view.Map.Sites.FindAll(view.Highlighted):null,
                     view.Origin,view.MyFaction);
                 search.Show(this);
             }
+            // A pinned list is for browsing. Clicking its input or pressing
+            // Ctrl+F still activates the editor and pauses the typing hotkey.
+            if (onlyMarked) return;
             SetForegroundWindow(search.Handle);
             search.Activate();
             search.FocusInput();
         }
 
+        bool RestoreGameFocus()
+        {
+            if (!SetForegroundWindow(game) && GetForegroundWindow()!=game) return false;
+            // Bringing NWN forward can cover both windows until the next frame.
+            if (Visible) StackOverGame();
+            return true;
+        }
+
         void RequestBoss()
         {
-            if (!Editing || sender.Busy || !bosses.Begin(game,bossClock.ElapsedMilliseconds)) return;
-            nextRead=0;
-            focusDeadline=bossClock.ElapsedMilliseconds+350;
-            if (!SetForegroundWindow(game) && GetForegroundWindow()!=game)
-                bosses.End(Ui.T("Вернись в игру и введи !boss.","Return to the game and type !boss."));
+            if (bosses.Active) return;
+            long now=bossClock.ElapsedMilliseconds;
+            if (game==IntPtr.Zero || !IsWindow(game) || IsIconic(game))
+                bosses.Timers.Notice=Ui.T("Открой окно NWN и нажми «Таймеры» снова.","Open NWN and click Timers again.");
+            else if (sender.Busy)
+                bosses.Timers.Notice=Ui.T("Дождись отправки точки и повтори запрос.","Wait for the party ping to finish and try again.");
+            else if (bosses.Begin(game,now))
+            {
+                nextRead=0;
+                // Only an explicit refresh may bring NWN forward. Never activate
+                // the list first, and wait for the game's HWND before typing.
+                focusFrom=GetForegroundWindow();
+                focusDeadline=0;
+                if (focusFrom!=game)
+                {
+                    if (!RestoreGameFocus())
+                        bosses.End(Ui.T("Активируй окно NWN и нажми «Таймеры» снова.","Activate NWN and click Timers again."));
+                    else if (GetForegroundWindow()!=game) focusDeadline=now+500;
+                }
+            }
             search.Invalidate();
         }
         // Keep the game in focus after !boss so movement works with the list open.
@@ -366,10 +444,15 @@ namespace NwnParty
             IntPtr active=GetForegroundWindow();
             if (active!=game)
             {
-                if ((active==IntPtr.Zero || active==search.Handle) && now<focusDeadline) return true;
+                if ((active==IntPtr.Zero || active==focusFrom) && now<focusDeadline) return true;
                 bosses.End(Ui.T("Запрос прерван. Повтори или введи !boss в чате.","Request interrupted. Try again or type !boss."));
                 search.Invalidate();
                 return active==search.Handle;
+            }
+            if (focusDeadline!=0)
+            {
+                focusDeadline=0;
+                StackOverGame();
             }
             bool fresh=ReadBosses(party,now);
             string previousNotice=bosses.Timers.Notice;
@@ -398,7 +481,7 @@ namespace NwnParty
             closingSearch=true;
             try
             {
-                if (restore && Editing) SetForegroundWindow(game);
+                if (restore && Editing) RestoreGameFocus();
                 search.Hide();
                 due=0;
                 Invalidate();
@@ -552,6 +635,7 @@ namespace NwnParty
             int margin=Math.Max(5,Math.Min(12,(int)(normal*9)));
             int x=margin,y=margin;
             var available=new Size(client.Width-2*margin,client.Height-2*margin);
+            bool manual=atlas.InterfaceScale!=0;
             bool onLeft=false,onTop=false;
             scale=normal;
             if (position==Under && !mini.IsEmpty)
@@ -563,14 +647,19 @@ namespace NwnParty
                 float down=(float)below/height;
                 float horizontal=(float)Math.Max(right,left)/AtlasView.BaseWidth;
                 float up=(float)above/height;
-                if (down>=Math.Min(.78f,normal*.76f) || down>=Math.Max(horizontal,up))
+                // Prefer a side that can show the requested percentage. A
+                // smaller viewport below the minimap may still fit the controls.
+                int needed=manual?AtlasView.MinLayoutHeight:height;
+                float wanted=manual?atlas.FitInterface(available):Math.Min(.78f,normal*.76f);
+                float belowScale=(float)below/needed,aboveScale=(float)above/needed;
+                if (belowScale>=wanted || belowScale>=Math.Max(horizontal,aboveScale))
                 {
                     scale=Math.Min(normal,down);
                     available.Height=below;
                     y=mini.Bottom+margin;
                     x=mini.Left;
                 }
-                else if (horizontal>=up)
+                else if (horizontal>=aboveScale)
                 {
                     scale=Math.Min(normal,horizontal);
                     available.Width=Math.Max(right,left);
@@ -589,9 +678,11 @@ namespace NwnParty
             if (scale<=0) return Rectangle.Empty;
             // Choose the free corner using the preset footprint before extending it.
             // Otherwise resizing below a HUD panel could move the map to its right or hide it.
-            if (windows.Count!=0 && !atlas.PreferredSize.IsEmpty && (position==Under || position==0) && !onLeft && !onTop)
+            if (windows.Count!=0 && (manual || !atlas.PreferredSize.IsEmpty) && (position==Under || position==0) && !onLeft && !onTop)
             {
-                int baseW=(int)Math.Ceiling(AtlasView.BaseWidth*scale),baseH=(int)Math.Ceiling(height*scale);
+                float anchorScale=manual?atlas.FitInterface(available):scale;
+                int baseW=(int)Math.Ceiling(AtlasView.BaseWidth*anchorScale);
+                int baseH=(int)Math.Ceiling((manual?AtlasView.MinLayoutHeight:height)*anchorScale);
                 var anchor=new Rectangle(Math.Min(x,client.Width-baseW-margin),Math.Min(y,client.Height-baseH-margin),baseW,baseH);
                 if (Overlaps(anchor,windows)) anchor=BesidePanels(client,anchor,windows,mini,margin);
                 if (!anchor.IsEmpty)
@@ -614,7 +705,7 @@ namespace NwnParty
             }
             var room=new Rectangle(Math.Max(0,Math.Min(x,client.Width-w-margin)),
                 Math.Max(0,Math.Min(y,client.Height-h-margin)),w,h);
-            if (Overlaps(room,windows))
+            if (Overlaps(room,windows) || (windows.Count!=0 && room.IntersectsWith(mini)))
             {
                 room=BesidePanels(client,room,windows,mini,margin);
                 if (room.IsEmpty) return Rectangle.Empty;
@@ -642,25 +733,21 @@ namespace NwnParty
         {
             // Keep the map column when possible. Consider each open panel
             // independently so gaps between dragged panels are usable too.
-            var xs=new List<int>{room.Left};
-            var ys=new List<int>{room.Top};
-            foreach(var panel in windows)
-            {
-                xs.Add(panel.Right+gap); xs.Add(panel.Left-gap-room.Width);
-                ys.Add(panel.Bottom+gap); ys.Add(panel.Top-gap-room.Height);
-            }
-            if (!mini.IsEmpty)
-            {
-                xs.Add(mini.Right+gap); xs.Add(mini.Left-gap-room.Width);
-                ys.Add(mini.Bottom+gap); ys.Add(mini.Top-gap-room.Height);
-            }
+            int count=windows.Count+(mini.IsEmpty?0:1);
+            int homeX=room.Left,homeY=room.Top;
             var screen=new Rectangle(Point.Empty,client);
-            foreach(int x in xs)
-            foreach(int y in ys)
+            for(int i=-1;i<2*count;i++)
             {
-                room.Location=new Point(x,y);
-                if (screen.Contains(room) && !Overlaps(room,windows) && !room.IntersectsWith(mini))
-                    return room;
+                var side=i>=0 && i/2<windows.Count?windows[i/2]:mini;
+                room.X=i<0?homeX:i%2==0?side.Right+gap:side.Left-gap-room.Width;
+                if (room.Left<0 || room.Right>client.Width) continue;
+                for(int j=-1;j<2*count;j++)
+                {
+                    var panel=j>=0 && j/2<windows.Count?windows[j/2]:mini;
+                    room.Y=j<0?homeY:j%2==0?panel.Bottom+gap:panel.Top-gap-room.Height;
+                    if (screen.Contains(room) && !Overlaps(room,windows) && !room.IntersectsWith(mini))
+                        return room;
+                }
             }
             // The window hides temporarily. The hotkey state, route and zoom stay intact.
             return Rectangle.Empty;
@@ -831,6 +918,53 @@ namespace NwnParty
             foreach(ToolStripMenuItem item in sizeMenu.DropDownItems) item.Checked=false;
             SaveOptions();
         }
+        readonly Timer transition=new Timer{Interval=16};
+        long hoverStart;
+        Rectangle ToolbarPixels { get {return new Rectangle(0,0,Width,(int)Math.Floor((AtlasView.Header-1)*factor));} }
+        void AnimateHeader(object sender,EventArgs e)
+        {
+            float t=Math.Min(1,(bossClock.ElapsedMilliseconds-hoverStart)/125f);
+            if (!Visible || view.LegendOpen || view.ChoosingFaction || view.HeaderHover<0)
+            {
+                transition.Stop();
+                view.HoverProgress=1;
+                return;
+            }
+            if (t>=1) transition.Stop();
+            view.HoverProgress=1-(1-t)*(1-t);
+            Invalidate(ToolbarPixels);
+        }
+        void HoverAt(Point point,int wheel=0)
+        {
+            int old=view.HeaderHover;
+            AtlasView.PaintAreas areas;
+            if (!view.PointerDamage(point,wheel,factor,out areas)) return;
+            if (old!=view.HeaderHover)
+            {
+                transition.Stop();
+                view.HoverProgress=1;
+                if (view.HeaderHover>=0 && SystemInformation.IsMenuAnimationEnabled)
+                {
+                    hoverStart=bossClock.ElapsedMilliseconds;
+                    view.HoverProgress=0;
+                    transition.Start();
+                }
+            }
+            // Flush disjoint areas in order, otherwise Windows merges them into
+            // one large rectangular update extending from the tile to the footer.
+            if (!areas.First.IsEmpty)
+            {
+                Invalidate(areas.First);
+                if (!areas.Second.IsEmpty || !areas.Footer.IsEmpty) Update();
+            }
+            if (!areas.Second.IsEmpty)
+            {
+                Invalidate(areas.Second);
+                if (!areas.Footer.IsEmpty) Update();
+            }
+            if (!areas.Footer.IsEmpty) Invalidate(areas.Footer);
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             if (paintingDot>=0 && paintingDot<view.DotCount &&
@@ -838,7 +972,9 @@ namespace NwnParty
                 view.PaintDot(e.Graphics,factor,paintingDot,e.ClipRectangle);
             else if ((view.LegendOpen || view.ChoosingFaction) && view.MenuInterior(factor).Contains(e.ClipRectangle))
                 view.PaintMenu(e.Graphics,factor,e.ClipRectangle);
-            else view.Paint(e.Graphics,factor);
+            else if (!view.LegendOpen && !view.ChoosingFaction && ToolbarPixels.Contains(e.ClipRectangle))
+                view.PaintHeader(e.Graphics,factor);
+            else view.PaintRegion(e.Graphics,factor,e.ClipRectangle);
         }
         protected override void OnMouseDown(MouseEventArgs e)
         {
@@ -863,6 +999,7 @@ namespace NwnParty
             }
             pressed=true; dragging=false; start=last=Logical(e.Location);
             sliding=view.OpacityAt(start);
+            if (!view.LegendOpen && !view.ChoosingFaction && view.PressControl(start)) Invalidate();
             Capture=true;
         }
         protected override void OnMouseMove(MouseEventArgs e)
@@ -873,9 +1010,8 @@ namespace NwnParty
             bool grip=!pressed && view.ResizeGrip.Contains(p);
             if (view.GripHover!=grip) { view.GripHover=grip; view.ClearHover(); Invalidate(); }
             if (grip) { Cursor=Cursors.SizeNWSE; return; }
-            Cursor=view.PointAtLegend(p)?Cursors.Hand:view.SearchBox.Contains(p)?Cursors.IBeam:
-                AtlasView.FactionButton.Contains(view.HeaderPoint(p)) || AtlasView.KeyButton.Contains(p) || view.IsPartyTarget(p) || view.IsGateTarget(p) || view.IsEventTarget(p)?
-                    Cursors.Hand:Cursors.Default;
+            if (view.LegendOpen || view.ChoosingFaction)
+                Cursor=view.OpacityAt(p)?Cursors.SizeWE:view.PointAtLegend(p) || view.ChoosingFaction?Cursors.Hand:Cursors.Default;
             if (view.LegendOpen)
             {
                 int opacity=view.OpacityPercent;
@@ -884,7 +1020,10 @@ namespace NwnParty
                     view.SlideOpacity(p.X);
                     if (opacity!=view.OpacityPercent) Opacity=view.OpacityPercent/100.0;
                 }
+                bool oldHint=view.UndimHint;
                 Rectangle dirty=view.UpdateLegendHover(p,factor);
+                if (oldHint!=view.UndimHint) Invalidate(new Rectangle(0,(int)(view.Canvas.Bottom*factor),
+                    Width,(int)Math.Ceiling(AtlasView.Info*factor)+1));
                 if (opacity!=view.OpacityPercent) dirty=view.MenuInterior(factor);
                 if (!dirty.IsEmpty) Invalidate(dirty);
                 return;
@@ -897,15 +1036,21 @@ namespace NwnParty
             if (pressed && view.Canvas.Contains(start) && (dragging || Math.Abs(p.X-start.X)+Math.Abs(p.Y-start.Y)>4))
             {
                 bool moved=view.Pan(p.X-last.X,p.Y-last.Y);
-                if (moved || !dragging) { view.ClearHover(); Invalidate(); }
-                dragging=true; last=p;
+                if (!dragging) { view.ClearHover(); Invalidate(); }
+                else if (moved) Invalidate(view.MapPixels(factor,false));
+                dragging=true; last=p; Cursor=Cursors.SizeAll;
             }
-            else if (view.Hover(p)) Invalidate();
+            else
+            {
+                HoverAt(p);
+                Cursor=view.SearchBox.Contains(p)?Cursors.IBeam:
+                    view.HasTarget || view.IsControl(p) || view.IsGateTarget(p) || view.IsEventTarget(p)?Cursors.Hand:Cursors.Default;
+            }
         }
         protected override void OnMouseCaptureChanged(EventArgs e)
         {
             base.OnMouseCaptureChanged(e);
-            if (!Capture) { pressed=false; FinishResize(); }
+            if (!Capture) { pressed=false; FinishResize(); if (view.PressControl(new Point(-1,-1))) Invalidate(); }
         }
         protected override void OnMouseUp(MouseEventArgs e)
         {
@@ -916,6 +1061,7 @@ namespace NwnParty
                 return;
             }
             bool click=pressed && !dragging && e.Button==MouseButtons.Left;
+            if (dragging) Cursor=Cursors.Default;
             pressed=false; dragging=false; Capture=false;
             base.OnMouseUp(e);
             Point p=Logical(e.Location);
@@ -939,16 +1085,20 @@ namespace NwnParty
             }
             else if (click)
             {
+                var oldPath=view.Path;
                 var previous=view.Layers;
-                bool hidden=view.HideParty,follow=view.Follow;
-                if (!view.ClickLegend(p) && !view.ClickFaction(p,PickFaction))
+                bool hidden=view.HideParty,stepsHidden=view.HideSteps,follow=view.Follow,clear=view.NoDimming;
+                if (view.BrowseAt(start) && view.BrowseAt(p)) OpenSearch(true);
+                else if (!view.ClickLegend(p) && !view.ClickFaction(p,PickFaction))
                 {
                     if (AtlasView.KeyButton.Contains(start) && AtlasView.KeyButton.Contains(p)) EditShortcut();
                     else if (view.SearchBox.Contains(start) && view.SearchBox.Contains(p)) OpenSearch();
                     else if (view.Layers!=Layer.None && view.MatchList.Contains(p)) OpenSearch(true);
                     else if (view.Click(p)) Toggle();
                 }
-                if (previous!=view.Layers || hidden!=view.HideParty || follow!=view.Follow) SaveOptions();
+                if (view.Path!=oldPath) { arrow.Hide(); due=0; }
+                if (previous!=view.Layers || hidden!=view.HideParty || stepsHidden!=view.HideSteps ||
+                    follow!=view.Follow || clear!=view.NoDimming) SaveOptions();
             }
             if (!click) pointGesture.Reset();
             sliding=ctrlClick=false;
@@ -956,12 +1106,18 @@ namespace NwnParty
         }
         protected override void OnMouseWheel(MouseEventArgs e)
         {
-            if (!resizing && !view.ChoosingFaction && !view.LegendOpen &&
-                view.Wheel(Logical(e.Location),e.Delta)) Invalidate();
+            if (resizing || view.ChoosingFaction || view.LegendOpen) return;
+            HoverAt(Logical(e.Location),e.Delta);
         }
         protected override void OnMouseLeave(EventArgs e)
         {
-            base.OnMouseLeave(e); view.GripHover=resizing; view.ClearHover();
+            base.OnMouseLeave(e);
+            if (!view.GripHover && !resizing && !view.LegendOpen && !view.ChoosingFaction)
+            {
+                HoverAt(new Point(-1,-1));
+                return;
+            }
+            view.GripHover=resizing; view.ClearHover();
             if (view.LegendOpen) view.HoverLegend(new Point(-1,-1));
             if (view.ChoosingFaction) view.HoverFaction(new Point(-1,-1));
             Invalidate();
@@ -972,6 +1128,7 @@ namespace NwnParty
             {
                 if (SymbolSettings!=null) SymbolSettings.Dispose();
                 if (TravelSettings!=null) TravelSettings.Dispose();
+                transition.Dispose();
                 view.ReleaseDrawingResources();
                 arrow.Dispose();
                 ReleaseKey();

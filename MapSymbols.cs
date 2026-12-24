@@ -61,10 +61,12 @@ namespace NwnParty
         // SymbolBox already snaps to device pixels. Reuse the same small
         // transparent glyph for every site of that type and pixel size.
         readonly Dictionary<int,Bitmap> glyphs=new Dictionary<int,Bitmap>();
+        readonly Queue<int> glyphOrder=new Queue<int>(64);
         void ClearGlyphs()
         {
             foreach(var icon in glyphs.Values) icon.Dispose();
             glyphs.Clear();
+            glyphOrder.Clear();
         }
 
         void DrawGlyph(Graphics g,Site site,RectangleF box,float scale)
@@ -81,16 +83,22 @@ namespace NwnParty
             Bitmap icon;
             if (!glyphs.TryGetValue(key,out icon))
             {
-                if (glyphs.Count>=64) ClearGlyphs();
+                if (glyphs.Count>=64)
+                {
+                    int oldest=glyphOrder.Dequeue();
+                    glyphs[oldest].Dispose();
+                    glyphs.Remove(oldest);
+                }
                 icon=new Bitmap(w+4,h+4,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
                 glyphs.Add(key,icon);
+                glyphOrder.Enqueue(key);
                 using(var canvas=Graphics.FromImage(icon))
                     PaintSymbol(canvas,site.Layer,new Rectangle(2,2,w,h),tiny,gold);
             }
             g.DrawImageUnscaled(icon,x-2,y-2);
         }
 
-        void DrawCornerSymbols(Graphics g,Dictionary<Site,bool> symbols,List<RectangleF> taken,float scale)
+        void DrawCornerSymbols(Graphics g,Dictionary<Site,bool> symbols,List<RectangleF> taken,float scale,RectangleF dirty)
         {
             cornerBoxes.Clear();
             if (symbols.Count==0) return;
@@ -104,7 +112,7 @@ namespace NwnParty
                 cornerBoxes[site]=box;
                 taken.Add(box);
                 if (!tile.Contains(box)) hits.Add(new KeyValuePair<RectangleF,Site>(box,site));
-                DrawGlyph(g,site,box,scale);
+                if (box.IntersectsWith(dirty)) DrawGlyph(g,site,box,scale);
             }
             g.Restore(state);
         }

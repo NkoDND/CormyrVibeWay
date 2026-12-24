@@ -10,7 +10,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace NwnParty
 {
-    internal sealed class Caption
+    internal struct Caption
     {
         public string Text;
         public Point Anchor;
@@ -45,11 +45,11 @@ namespace NwnParty
             return PanelBounds(view,root,scale,460);
         }
 
-        internal static Rectangle PanelBounds(Size view,PointF root,float scale,float height)
+        internal static Rectangle PanelBounds(Size view,PointF root,float scale,float height,float width=360)
         {
-            // These three HUD panels are 360 units wide. The root is already
+            // Most HUD panels are 360 units wide. The root is already
             // positioned in screen pixels, only their contents use UI scale.
-            var panel=Rectangle.Round(new RectangleF(root.X*100,view.Height-root.Y*100,360*scale,height*scale));
+            var panel=Rectangle.Round(new RectangleF(root.X*100,view.Height-root.Y*100,width*scale,height*scale));
             return Rectangle.Intersect(new Rectangle(Point.Empty,view),panel);
         }
 
@@ -124,24 +124,37 @@ namespace NwnParty
 
         internal static string Clean(byte[] raw)
         {
+            return Clean(raw,raw.Length);
+        }
+        static string Clean(byte[] raw,int length)
+        {
             int k=0;
-            for (int i=0;i<raw.Length;i++)
+            for (int i=0;i<length;i++)
             {
-                if (raw[i]=='<' && i+5<raw.Length && raw[i+1]=='c' && raw[i+5]=='>')
+                if (raw[i]=='<' && i+5<length && raw[i+1]=='c' && raw[i+5]=='>')
                 { i+=5; continue; }
-                if (raw[i]=='<' && i+3<raw.Length && raw[i+1]=='/' && raw[i+2]=='c' && raw[i+3]=='>')
+                if (raw[i]=='<' && i+3<length && raw[i+1]=='/' && raw[i+2]=='c' && raw[i+3]=='>')
                 { i+=3; continue; }
                 if (raw[i]>=32) raw[k++]=raw[i];
             }
             try { return utf8.GetString(raw,0,k).Trim(); }
             catch (DecoderFallbackException) { return Encoding.GetEncoding(1251).GetString(raw,0,k).Trim(); }
         }
+        // One reader per client, used synchronously on the UI thread. Always
+        // decode just the bytes read this time, including after a shorter name.
+        readonly byte[] textBytes=new byte[1024],portraitBytes=new byte[16];
+        string PortraitKey(long member)
+        {
+            Read(member+0x349,portraitBytes,portraitBytes.Length);
+            return Portraits.Reference(portraitBytes);
+        }
         string Text(long str)
         {
             uint len=U(str+8);
-            if (len==0 || len>1024) return "";
+            if (len==0 || len>textBytes.Length) return "";
             long data=P(str);
-            string value=Clean(Bytes(data,(int)len));
+            Read(data,textBytes,(int)len);
+            string value=Clean(textBytes,(int)len);
             return P(str)==data && U(str+8)==len ? value : "";
         }
 
@@ -193,7 +206,7 @@ namespace NwnParty
             return match;
         }
 
-        Rectangle ReadPanel(long gui,int slot,long type,Size viewport,float scale,int height)
+        Rectangle ReadPanel(long gui,int slot,long type,Size viewport,float scale,int height,int width=360)
         {
             try
             {
@@ -203,7 +216,7 @@ namespace NwnParty
                 float units=height;
                 if (slot==0x78 && P(panel+0x628)==image+0xe4df48 && P(panel+0x638)!=0)
                     units=Layout.SheetHeight(root,Model(panel+0x628));
-                var bounds=Layout.PanelBounds(viewport,root,scale,units);
+                var bounds=Layout.PanelBounds(viewport,root,scale,units,width);
                 if (bounds.Width<=0 || bounds.Height<=0 || P(gui+slot)!=panel || U(panel+0xb0)!=1)
                     return Rectangle.Empty;
                 if (!OpenPanels.Contains(bounds)) OpenPanels.Add(bounds);
@@ -213,9 +226,11 @@ namespace NwnParty
             catch (EndOfStreamException) { return Rectangle.Empty; }
         }
 
-        public List<Caption> Frame(Size viewport,bool names,bool locations,List<WorldMember> world=null,bool watchPanels=false)
+        public List<Caption> Frame(Size viewport,bool names,bool locations,List<WorldMember> world=null,
+            bool watchPanels=false,List<Caption> result=null)
         {
-            var result=new List<Caption>();
+            if (result==null) result=new List<Caption>();
+            else result.Clear();
             if (world!=null) { world.Clear(); watchPanels=true; }
             MiniMap=PlayerList=Rectangle.Empty;
             OpenPanels.Clear();
@@ -238,6 +253,9 @@ namespace NwnParty
             // NWN can replace one panel with another in the same HUD frame.
             if (watchPanels)
             {
+                // CGuiInGameChatDialog includes the speaker and the response list.
+                // Reserve a little extra space for the frame and long replies.
+                ReadPanel(gui,0x70,0xe55680,viewport,s,360,480);
                 PlayerList=ReadPanel(gui,0x88,0xe576d8,viewport,s,460);
                 ReadPanel(gui,0x78,0xe57cc0,viewport,s,480); // character sheet
                 ReadPanel(gui,0x48,0xe50d10,viewport,s,480); // inventory
@@ -313,10 +331,10 @@ namespace NwnParty
                     otherArea=where==here ? world[0].Area : AreaName(module,where);
                     // This is the portrait currently shown on this party row.
                     // A remote creature does not have to be loaded in our scene.
-                    string key=P(m+0x88)==image+0xe4f618 ? Portraits.Reference(Bytes(m+0x349,16)) : "";
+                    string key=P(m+0x88)==image+0xe4f618 ? PortraitKey(m) : "";
                     var portrait=portraits.Get(key);
                     if (U(m+0x328)!=id || U(m+0x35c)!=where || U(player+0x34)!=id ||
-                        (key!="" && Portraits.Reference(Bytes(m+0x349,16))!=key)) continue;
+                        (key!="" && PortraitKey(m)!=key)) continue;
                     var side=LairSide.Unknown;
                     if (divided && where==here)
                     {

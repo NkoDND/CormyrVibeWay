@@ -187,11 +187,19 @@ namespace NwnParty
             site.Links.Add(new Step(approach,Move.Walk,sideGate){Passage=CityPassage.CastleToApproach});
         }
 
+        static Stream OpenMap()
+        {
+            var assembly=typeof(Atlas).Assembly;
+            var packed=assembly.GetManifestResourceStream("Cormyr.tsv.deflate");
+            if (packed!=null) return new System.IO.Compression.DeflateStream(packed,System.IO.Compression.CompressionMode.Decompress);
+            return assembly.GetManifestResourceStream("Cormyr.tsv");
+        }
+
         public Atlas()
         {
             Options=Travel.Default;
             var portals=new List<KeyValuePair<string,Site>>();
-            using (var stream=typeof(Atlas).Assembly.GetManifestResourceStream("Cormyr.tsv"))
+            using (var stream=OpenMap())
             using (var reader=new StreamReader(stream,Encoding.UTF8))
             {
                 string line;
@@ -291,6 +299,7 @@ namespace NwnParty
         }
         readonly Dictionary<Site,Visit> visits=new Dictionary<Site,Visit>(256);
         readonly Queue<Site> frontier=new Queue<Site>(64);
+        Step startStep;
         Dictionary<Site,int> distances;
         Site treeStart,firstLair;
         int treeRevision;
@@ -307,17 +316,22 @@ namespace NwnParty
             if (start==null || target==null) return new List<Step>();
             if ((Options&Travel.Leader)==0) preferred=null;
             if (!CurrentTree(start,faction) || treeAlly!=preferred) Explore(start,faction,preferred);
+            return Trace(visits,target,firstLair);
+        }
+
+        List<Step> Trace(Dictionary<Site,Visit> tree,Site target,Site firstLair)
+        {
             // An ally in Giants Lair 1 may have no known side. Either entrance
             // reaches their area, but it must never be used to cross the ravine.
             if (target==Lair) target=firstLair;
             Visit last;
-            if (target==null || !visits.TryGetValue(target,out last)) return new List<Step>();
+            if (target==null || !tree.TryGetValue(target,out last)) return new List<Step>();
             var path=new List<Step>(last.Distance+1);
             while(true)
             {
                 path.Add(last.Via);
                 if (last.Parent==null) break;
-                last=visits[last.Parent];
+                last=tree[last.Parent];
             }
             path.Reverse();
             return path;
@@ -340,39 +354,53 @@ namespace NwnParty
         {
             if (!CurrentTree(start,faction)) distances=null;
             treeStart=null;
-            firstLair=null;
+            firstLair=BuildTree(visits,start,faction,preferred,Options);
+            treeFaction=faction;
+            treeRevision=TravelRevision;
+            treeAlly=preferred;
+            treeStart=start;
+        }
+
+        // Alternative routes borrow the BFS queue on the UI thread, but never
+        // change the active options, cached distances or parent links.
+        Site BuildTree(Dictionary<Site,Visit> tree,Site start,Faction faction,string preferred,Travel options,
+            Site goal=null,int maxDistance=Int32.MaxValue)
+        {
+            Site firstLair=null;
             frontier.Clear();
-            visits.Clear();
-            var instant=FirstJumps(faction,preferred);
+            tree.Clear();
+            var instant=FirstJumps(faction,preferred,options);
             int penalty=Sites.Count+Hubs.Count+1;
-            visits.Add(start,new Visit {Via=new Step(start,Move.Start)});
+            if (startStep==null || startStep.Place!=start) startStep=new Step(start,Move.Start);
+            tree.Add(start,new Visit {Via=startStep});
             frontier.Enqueue(start);
             while (frontier.Count>0)
             {
                 Site here=frontier.Dequeue();
                 if (firstLair==null && (here==Lair || here.Whole==Lair)) firstLair=here;
-                Visit current=visits[here];
+                // Only shortcut searches have a goal. On dequeue, all parents
+                // at the preceding distance have contributed their tie-breaks.
+                if (here==goal || (goal==Lair && firstLair!=null)) break;
+                Visit current=tree[here];
+                if (current.Distance>=maxDistance) continue;
                 int cost=current.Distance+1;
                 int regular=here.Links.Count;
                 int choices=regular+(here==start ? instant.Count : 0);
                 for(int i=0;i<choices;i++)
                 {
                     var link=i<regular?here.Links[i]:instant[i-regular];
-                    if (i<regular && !Allows(here,link,faction)) continue;
+                    if (i<regular && !Allows(here,link,faction,options)) continue;
                     var next=link.Place;
                     // Same distance: save potions first, then J, then ordinary teleports.
                     int count=current.Penalty+(link.Potion!=PotionKind.None?2*penalty:link.Stargate!=0?penalty:
                         link.Via==Move.Portal || link.Via==Move.Enter?1:0);
                     Visit previous;
-                    if (!visits.TryGetValue(next,out previous)) frontier.Enqueue(next);
+                    if (!tree.TryGetValue(next,out previous)) frontier.Enqueue(next);
                     else if (previous.Distance<cost || previous.Penalty<=count) continue;
-                    visits[next]=new Visit{Parent=here,Via=link,Distance=cost,Penalty=count};
+                    tree[next]=new Visit{Parent=here,Via=link,Distance=cost,Penalty=count};
                 }
             }
-            treeFaction=faction;
-            treeRevision=TravelRevision;
-            treeAlly=preferred;
-            treeStart=start;
+            return firstLair;
         }
     }
 }

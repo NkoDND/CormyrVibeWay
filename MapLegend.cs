@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Globalization;
+using Mark=NwnParty.AtlasStyle.Mark;
 
 namespace NwnParty
 {
@@ -94,13 +95,17 @@ namespace NwnParty
     {
         internal static readonly Rectangle LegendButton=new Rectangle(236,49,103,31);
         internal Rectangle MatchList {get {return new Rectangle(Width-132,Canvas.Bottom+4,119,26);}}
-        static readonly Rectangle LegendBox=new Rectangle(13,86,526,345);
+        static readonly Rectangle LegendBox=new Rectangle(13,86,526,336);
+        static readonly Rectangle BrowseButton=new Rectangle(144,94,134,26);
         static readonly Rectangle CloseLegendButton=new Rectangle(500,94,29,26);
         static readonly Rectangle AllBossButton=new Rectangle(286,94,111,26);
         static readonly Rectangle ResetLayersButton=new Rectangle(404,94,89,26);
         static readonly Rectangle AllOutpostButton=new Rectangle(24,295,111,28);
-        static readonly Rectangle PartyButton=new Rectangle(24,338,249,28);
-        static readonly Rectangle FollowButton=new Rectangle(279,338,249,28);
+        static readonly Rectangle PartyButton=new Rectangle(24,338,116,28);
+        static readonly Rectangle UndimButton=new Rectangle(146,338,184,28);
+        static readonly Rectangle FollowButton=new Rectangle(336,338,192,28);
+        internal bool NoDimming;
+        internal bool UndimHint {get {return legendHover==UndimButton;}}
         static readonly Rectangle OpacityTrack=new Rectangle(170,378,185,29);
         static readonly Rectangle DoneButton=new Rectangle(381,377,147,34);
         readonly int[] totals=new int[MapLegend.Items.Length];
@@ -158,17 +163,19 @@ namespace NwnParty
         }
         internal bool PointAtLegend(Point p)
         {
-            return LegendButton.Contains(HeaderPoint(p)) || (Layers!=Layer.None && MatchList.Contains(p)) ||
-                (LegendOpen && LegendBox.Contains(HeaderPoint(p)));
+            var local=HeaderPoint(p);
+            return LegendButton.Contains(local) || (LegendOpen?!LegendTarget(local).IsEmpty:Layers!=Layer.None && MatchList.Contains(p));
         }
         Rectangle LegendTarget(Point p)
         {
+            if (Layers!=Layer.None && BrowseButton.Contains(p)) return BrowseButton;
             if (CloseLegendButton.Contains(p)) return CloseLegendButton;
             if (DoneButton.Contains(p)) return DoneButton;
             if (AllBossButton.Contains(p)) return AllBossButton;
             if (ResetLayersButton.Contains(p)) return ResetLayersButton;
             if (AllOutpostButton.Contains(p)) return AllOutpostButton;
             if (PartyButton.Contains(p)) return PartyButton;
+            if (UndimButton.Contains(p)) return UndimButton;
             if (FollowButton.Contains(p)) return FollowButton;
             for(int i=0;i<totals.Length;i++)
                 if (LayerCell(i).Contains(p)) return LayerCell(i);
@@ -193,6 +200,7 @@ namespace NwnParty
             pixels.Inflate(margin,margin);
             return Rectangle.Intersect(MenuInterior(scale),pixels);
         }
+        internal bool BrowseAt(Point p) {return LegendOpen && Layers!=Layer.None && BrowseButton.Contains(HeaderPoint(p));}
         internal bool OpacityAt(Point p) { return LegendOpen && OpacityTrack.Contains(HeaderPoint(p)); }
         internal void SlideOpacity(int x)
         {
@@ -214,11 +222,12 @@ namespace NwnParty
                 return true;
             }
             if (!LegendOpen) return false;
+            if (BrowseAt(original)) { CloseLegend(); return true; }
             if (!LegendBox.Contains(p) || CloseLegendButton.Contains(p) || DoneButton.Contains(p))
             {
                 CloseLegend();
                 // A click used to dismiss the menu must never select a destination underneath.
-                return Canvas.Contains(original);
+                return Canvas.Contains(original) || MatchList.Contains(original);
             }
             for(int i=0;i<totals.Length;i++)
                 if (LayerCell(i).Contains(p)) { ToggleLayers(MapLegend.Items[i].Id); return true; }
@@ -226,6 +235,7 @@ namespace NwnParty
             else if (AllBossButton.Contains(p)) ToggleLayers(Layer.Bosses);
             else if (ResetLayersButton.Contains(p)) SetLayers(Layer.None);
             else if (PartyButton.Contains(p)) SetHiddenParty(!HideParty);
+            else if (UndimButton.Contains(p)) NoDimming=!NoDimming;
             else if (FollowButton.Contains(p)) { Follow=!Follow; if (Follow) FollowOrigin(); }
             else if (OpacityAt(original)) SlideOpacity(original.X);
             return true;
@@ -233,37 +243,44 @@ namespace NwnParty
 
         void Option(Graphics g,Rectangle rect,string text,bool selected=false)
         {
-            Panel(g,rect,rect==legendHover?C(0x294457):selected?C(0x15413e):C(0x172638),
-                selected?Mint:C(0x354b61),5,1);
+            bool hot=rect==legendHover;
+            Panel(g,rect,hot?AtlasStyle.Hover:selected?AtlasStyle.Verdigris:Ink,hot?Ivory:selected?Mint:Line,3,1);
             Label(g,text,rect,12,selected?Mint:Text,true,StringAlignment.Center);
         }
 
         void DrawLegend(Graphics g)
         {
-            bool enabled=Layers!=Layer.None;
-            Panel(g,LegendButton,enabled?C(0x15413e):C(0x142232),LegendOpen||enabled?Mint:C(0x354b61),6,1);
-            Color tint=enabled?Mint:Text;
-            using (var pen=new Pen(tint,1.35f))
-            {
-                g.DrawPolygon(pen,new[]{new Point(243,62),new Point(250,58),new Point(257,62),new Point(250,66)});
-                g.DrawLines(pen,new[]{new Point(243,66),new Point(250,70),new Point(257,66)});
-            }
-            Label(g,Ui.T("Навигация","Navigation"),new Rectangle(260,49,77,31),12.5f,tint,true,StringAlignment.Center);
-            if (!LegendOpen) return;
-            Panel(g,new Rectangle(13,90,526,345),Color.FromArgb(160,Color.Black),Color.Transparent,9,1);
-            Panel(g,LegendBox,C(0x101d2c),C(0x45617c),8,1);
+            var shade=LegendBox;
+            shade.Offset(0,4);
+            Panel(g,shade,Color.FromArgb(150,Color.Black),Color.Transparent,5,1);
+            Panel(g,LegendBox,Paper,Brass,4,1);
             DrawLegendItems(g,LegendBox);
+        }
+
+        void ToggleOption(Graphics g,Rectangle rect,string title,bool active)
+        {
+            if (legendHover==rect)
+                using(var brush=new SolidBrush(AtlasStyle.Hover)) g.FillRectangle(brush,rect);
+            int x=rect.X+10,y=rect.Y+14;
+            Panel(g,new Rectangle(x,y-7,26,14),active?AtlasStyle.Verdigris:Ink,active?Mint:Line,7,1);
+            using(var dot=new SolidBrush(active?Mint:Muted)) g.FillEllipse(dot,x+(active?15:3),y-4.5f,9,9);
+            Label(g,title,new Rectangle(x+33,rect.Y,rect.Width-43,rect.Height),12.5f,active?Mint:Text,active);
         }
 
         void DrawLegendItems(Graphics g,RectangleF clip)
         {
-            if (clip.Top<LayerCell(0).Top)
+            if (clip.Top<AllBossButton.Bottom+2)
             {
-                Label(g,Ui.T("Подсветка","Highlights"),new Rectangle(25,92,107,30),16,Text,true);
-                Label(g,Ui.T("Локаций  ","Areas  ")+MatchCount,new Rectangle(137,92,146,30),13,Mint,true);
+                Label(g,Ui.T("Подсветка","Highlights"),new Rectangle(25,92,113,30),16,Ivory,true,StringAlignment.Near,true);
+                if (Layers!=Layer.None)
+                {
+                    Option(g,BrowseButton,Ui.T("Список  ·  ","List  ·  ")+MatchCount,true);
+                    AtlasStyle.Icon(g,Mark.Right,264,107,11,Mint);
+                }
+                else Label(g,Ui.T("Выбери категории","Select categories"),BrowseButton,12,Muted,false,StringAlignment.Center);
                 Option(g,AllBossButton,Ui.T("Все боссы","All bosses"),(Layers&Layer.Bosses)==Layer.Bosses);
                 Option(g,ResetLayersButton,Ui.T("Очистить","Clear"));
-                Option(g,CloseLegendButton,"×");
+                AtlasStyle.Icon(g,Mark.Close,514,107,16,legendHover==CloseLegendButton?AtlasStyle.Warning:Muted);
             }
             for(int i=0;i<totals.Length;i++)
             {
@@ -271,35 +288,48 @@ namespace NwnParty
                 if (!clip.IntersectsWith(rect)) continue;
                 var item=MapLegend.Items[i];
                 bool selected=(Layers&item.Id)!=0;
-                var tint2=item.Color;
-                Panel(g,rect,rect==legendHover?C(0x294457):selected?C(0x223648):C(0x152436),
-                    selected?tint2:C(0x2d4056),5,selected?1.6f:1);
-                int x=rect.Left+(i<10?11:5),y=rect.Top+14;
-                Panel(g,new RectangleF(x,y-6,12,12),selected?tint2:Color.FromArgb(45,tint2),tint2,2,1.4f);
-                if (selected) using(var check=new Pen(Ink,1.9f))
-                    g.DrawLines(check,new[]{new Point(x+2,y),new Point(x+5,y+3),new Point(x+10,y-3)});
-                Label(g,item.Name,new Rectangle(x+(i<10?21:15),rect.Top,i<10?165:73,28),
-                    i<10?13:10.8f,selected && i<10?tint2:Text,selected && i<10);
-                if (i<10) SymbolKey(g,item.Id,rect.Right-34,y,item.Id==Layer.Greater?16:19);
-                if (i<10) Label(g,totals[i].ToString(),new Rectangle(rect.Right-50,rect.Top,38,28),12,
-                    selected?tint2:Muted,true,StringAlignment.Far);
+                bool faction=i>=10;
+                if (selected || rect==legendHover)
+                    using(var fill=new SolidBrush(rect==legendHover?AtlasStyle.Hover:AtlasStyle.Verdigris))
+                        g.FillRectangle(fill,rect);
+                int y=rect.Top+14;
+                if (faction)
+                {
+                    SymbolKey(g,item.Id,rect.Left+17,y,14);
+                    Label(g,item.Name,new Rectangle(rect.Left+19,rect.Top,74,28),11.2f,selected?Mint:Text);
+                    if (selected) AtlasStyle.Rule(g,rect.Left,rect.Right,rect.Bottom-1,Mint);
+                    continue;
+                }
+                int x=rect.Left+9;
+                // Match the check to the rim on the map. Symbol colours follow !boss.
+                Panel(g,new Rectangle(x,y-6,13,13),selected?item.Color:Ink,selected?item.Color:C(0x758993),2,1.15f);
+                if (selected) AtlasStyle.Icon(g,Mark.Check,x+6.5f,y,13,Ink);
+                SymbolKey(g,item.Id,rect.Left+56,y,item.Id==Layer.Greater?14:17);
+                Label(g,item.Name,new Rectangle(rect.Left+64,rect.Top,150,28),13,selected?Mint:Text,selected);
+                Label(g,totals[i].ToString(),new Rectangle(rect.Right-37,rect.Top,27,28),12,selected?Mint:Muted,true,StringAlignment.Far);
             }
             if (clip.Bottom<AllOutpostButton.Top) return;
             Option(g,AllOutpostButton,"Outpost (16)",(Layers&Layer.Outpost)==Layer.Outpost);
-            using(var line=new Pen(Line)) g.DrawLine(line,24,330,527,330);
-            Option(g,PartyButton,HideParty?Ui.T("Показать группу","Show party"):Ui.T("Скрыть группу","Hide party"),HideParty);
-            Option(g,FollowButton,Ui.T("Следовать за мной","Follow me"),Follow);
+            AtlasStyle.Rule(g,24,527,330,Line);
+            ToggleOption(g,PartyButton,Ui.T("Группа","Party"),!HideParty);
+            if (legendHover==UndimButton)
+                using(var brush=new SolidBrush(AtlasStyle.Hover)) g.FillRectangle(brush,UndimButton);
+            Panel(g,new Rectangle(157,345,14,14),NoDimming?Mint:Ink,NoDimming?Mint:Muted,2,1);
+            if (NoDimming) AtlasStyle.Icon(g,Mark.Check,164,352,13,Ink);
+            Label(g,Ui.T("Без затемнения","Keep others bright"),new Rectangle(180,338,150,28),12.5f,NoDimming?Mint:Text,NoDimming);
+            ToggleOption(g,FollowButton,Ui.T("Следовать за мной","Follow me"),Follow);
             Label(g,Ui.T("Видимость  ","Opacity  ")+OpacityPercent+"%",new Rectangle(25,378,141,29),13,Text,true);
             int knob=OpacityTrack.Left+(int)Math.Round(OpacityTrack.Width*(OpacityPercent-30)/70.0);
-            using(var track=new Pen(C(0x405771),4))
-            using(var active=new Pen(Mint,4))
-            using(var thumb=new SolidBrush(Text))
+            using(var track=new Pen(Line,3))
+            using(var active=new Pen(Brass,3))
+            using(var thumb=new SolidBrush(Ivory))
             {
                 g.DrawLine(track,OpacityTrack.Left,392,OpacityTrack.Right,392);
                 g.DrawLine(active,OpacityTrack.Left,392,knob,392);
-                g.FillEllipse(thumb,knob-6,386,12,12);
+                g.FillPolygon(thumb,new[]{new Point(knob,385),new Point(knob+6,392),new Point(knob,399),new Point(knob-6,392)});
             }
-            Option(g,DoneButton,Ui.T("Готово","Done"),true);
+            Panel(g,DoneButton,legendHover==DoneButton?Text:Ivory,Brass,3,1);
+            Label(g,Ui.T("Готово","Done"),DoneButton,13,Ink,true,StringAlignment.Center);
         }
     }
 }

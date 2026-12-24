@@ -86,11 +86,16 @@ namespace NwnParty
     internal sealed class PvpLog
     {
         const RegexOptions Options=RegexOptions.IgnoreCase|RegexOptions.CultureInvariant;
-        static readonly Regex source=new Regex(@"^(?:\[[\d :.\-/]+\]\s*)?SERVER\s*:",Options);
+        const string Server=@"^(?:\[[\d :.\-/]+\]\s*)?SERVER\s*:";
+        const string Level=@"\s*\(\d{1,3}\)\s*";
+        const string Killer=@"(?<killer>[^:\[\]]{1,100}?)"+Level;
+        const string Victim=@"(?<victim>[^:\[\]]{1,100}?)"+Level;
+        static readonly Regex source=new Regex(Server,Options);
+        static readonly Regex teamTag=new Regex(@"\[\s*\d{1,3}\s*(?:vs?\.?|x|×)\s*\d{1,3}\s*\]",Options);
         static readonly Regex report=new Regex(
-            @"^(?:\[[\d :.\-/]+\]\s*)?SERVER\s*:\s*\[Shout\]\s*"+
-            @"(?<victim>[^:\[\]]{1,100}?)\s*\(\d{1,3}\)\s*is\s+no\s+more!\s*"+
-            @"Killer\s*:\s*(?<killer>[^:\[\]]{1,100}?)\s*\(\d{1,3}\)\s*"+
+            Server+@"\s*\[Shout\]\s*"+
+            "(?:"+Victim+@"is\s+no\s+more!\s*Killer\s*:\s*"+Killer+
+            "|"+Killer+@"killed\s+"+Victim+")"+
             @"Area\s*:\s*(?<area>[^:\[\]]{1,120})$",Options);
         string partial;
         DateTime deadline;
@@ -103,12 +108,17 @@ namespace NwnParty
             {
                 string row=rows[i].Trim();
                 if (row.Length==0) continue;
-                if (source.IsMatch(row))
+                bool server=source.IsMatch(row);
+                if (!server && partial==null) continue;
+                // A team size can wrap onto its own row. Strip only that tag
+                // before checking for unrelated chat channels such as [Party].
+                if (row.IndexOf('[')>=0) row=teamTag.Replace(row," ").Trim();
+                if (row.Length==0) continue;
+                if (server)
                 {
                     partial=row;
                     deadline=now.AddSeconds(4);
                 }
-                else if (partial==null) continue;
                 else if (partial.Length+row.Length>420 ||
                     (row.Contains("[") && !row.StartsWith("[Shout]",StringComparison.OrdinalIgnoreCase)))
                 {

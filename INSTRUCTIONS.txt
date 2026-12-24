@@ -1,4 +1,4 @@
-CormyrVibeWay 1.12.1
+CormyrVibeWay 1.14.6 · Atlas
 Карта Кормира, маршруты и сопартийцы для Neverwinter Nights: Enhanced Edition
 English quick start below. Select English at startup or open Язык / Language from the compass tray icon.
 
@@ -14,15 +14,20 @@ ENGLISH QUICK START
 2. Join Cormyr in windowed or borderless mode. Press Ctrl+M in the active game window. Click the hotkey next to CormyrVibeWay to change it. One copy of the app handles multiple game windows.
    The map stays over NWN when you click the system tray. Other apps can cover it. Minimizing the game hides the map until the game is restored. Map shortcuts are released while you work in another app.
 3. Pick your character’s faction next to the search box to enable that faction’s one-way castle portals. City shortcuts work for all four cities. The arrow points toward the next gate or portal and stays visible when the map is hidden. It does not account for walls.
-4. Click an area or a party portrait to plot a route. Press Ctrl+F, type part of a name and press Enter to navigate or Ctrl+Enter to preview. “Full route” fits all steps on the map. “Clear” beside the route removes the destination.
+4. Click an area or a party portrait to plot a route. Press Ctrl+F, type part of a name and press Enter to navigate or Ctrl+Enter to preview. Ctrl+click a row to preview that area without changing the route. Click anywhere on the row to select the destination. Use the curved arrow beside the result count to clear your query. Ctrl+Home and Ctrl+End select the first and last results. “Full route” fits all steps on the map. “Clear” beside the route removes the destination.
+   When a disabled travel option saves steps, up to two shortcuts appear below the destination. The number in parentheses shows the steps saved. Click a shortcut to switch, or “Your settings” to return. Choices apply to this destination only. Times inside areas are unknown. Check your inventory before choosing a potion. If the current settings give no route, a possible route is shown without a saving.
    Giants Lair 1 has separate West and East sections. From East, go north into Giants Lair 2 and take the left southern exit back to West to reach Temple of Lathander. Click either section or search for “Giants Lair 1”. The arrow selects the exit for that side.
-5. Drag the map to pan, scroll to zoom, or drag the bottom-right corner to resize it. “My party” frames your group. “Full map” shows the entire world. Right-click the tray icon for map position, size, arrow and font settings.
-   When zoomed out, the map fits short names around icons, step numbers and dashed portal lines. Other areas retain quieter labels when a highlight filter is active. The “Always show on map” submenu stays open as you tick or untick items. Press Esc or click outside to close it.
-The map moves below or beside the character sheet (C), inventory (I) and player list (P). If there is no room, it hides until you close or move the panel. Your route and preferred map size are preserved.
-6. Open “Navigation” to highlight bosses, temples, outposts and other destinations. Select one or more categories, click “Done”, then “List”. Hover over a row with a shortened name to see the full name at the bottom of the list. You can also adjust opacity and follow your character.
+   Click “Steps” beside “Full route” to hide or show the list of areas along the route. The map uses the extra space. The app remembers this setting across destinations, route choices and restarts.
+   On an undimmed map, gold tiles and arrows mark the walking route. Purple dashes show teleports. The flag marks the destination.
+5. Drag the map to pan, scroll to zoom, or drag the bottom-right corner to resize it. The compass at the top left returns to your location. “My party” frames your group. “Full map” shows the entire world. Right-click the tray icon for map position, size, arrow and font settings.
+   Right-click the tray compass → “Interface scale” → “150%” for larger controls, text and search results. “Automatic” keeps the original sizing. The window can expand to fit the controls. If the game window is too small, the interface temporarily scales down. The menu shows the current percentage while the map is open.
+   When zoomed out, the map fits short names around icons, step numbers and dashed portal lines. To keep unselected areas and roads at normal brightness, tick “Keep others bright” in Navigation. Use “Map typeface” and “Map label size” in the tray to adjust the text. The “Always show on map” submenu stays open as you tick or untick items. Press Esc or click outside to close it.
+The map moves below or beside NPC conversations, the character sheet (C), inventory (I) and player list (P). If there is no room, it hides until you close or move the panel. Your route and preferred map size are preserved.
+6. Open “Navigation” to highlight bosses, temples, outposts and other destinations. Select one or more categories and click “List” in the filter panel. “Done” returns to the map, where the same list is available below the diagram. Hover over a row with a shortened name to see the full name at the bottom of the list. You can also adjust opacity and follow your character.
+   The game keeps keyboard focus when you open the list or click a destination. To type or select a row with the arrow keys, click the search field or press Ctrl+F.
    Right-click the compass in the system tray → “Always show on map”. Choose any of the 14 categories. Check several at once or select all bosses or outposts. Your choices are saved separately from the Navigation filters. By default, red doorways mark Dimensional Rift exits, pointed grey pillars mark obelisks and blue monster faces mark mini-boss areas.
    Boss colours match !boss. Mini bosses are blue, Advanced green and Lesser magenta. Greater bosses are gold for Chauntea and Dispater, red for Duke Metzger and Shorliail. Icons mark locations regardless of respawn status. Outpost towers use faction colours. Faction portal symbols follow the selected faction.
-7. Select boss categories under “Navigation”, then “Done” → “List” → “Timers”. Clicking “Timers” sends !boss in the active NWN chat and refreshes the list. You can also type !boss yourself. Keep the game active while waiting for the reply. Click a boss to plot a route. “Possible ready!” is uncertain. Times are approximate. Refresh when the countdown ends.
+7. Select boss categories under “Navigation”, then “List” → “Timers”. Click “Timers” or the refresh label to its right to bring the linked NWN window forward and request !boss. Wait at least three seconds between requests. A partial reply shows the number of statuses received and a dash for each missing boss. You can also type !boss yourself. Keep the game active while waiting for the reply. Click a boss to plot a route. “Possible ready!” is uncertain. Times are approximate. Refresh when the countdown ends.
 
 8. Press J in NWN to refresh all three Stargate destinations. No hovering is needed. Right-click the tray icon and open “Route settings” → “Stargates” to see destinations and choose which gates to use. CormyrVibeWay remembers each character’s latest menu during this session. Open J again after changing anchors or restarting CormyrVibeWay. It can read the menu while the map is hidden.
 
@@ -30,7 +35,7 @@ The map moves below or beside the character sheet (C), inventory (I) and player 
 
 To remove your point, Ctrl + double-click the same area again and release Ctrl. This leaves everyone else's points in place. Sharing and clearing each send one visible line in party chat, for example /p [CC] Minroe @15:20:30 or /p [CC] Clear @15:20:43 (UTC). Everyone needs CormyrVibeWay 1.10 or later and party chat enabled to receive removals. If you are solo or the chat input is busy, the change stays local. Check the notice below the map.
 
-10. Crossed swords mark PvP kills reported by the server in Shout. Keep Shout visible in NWN. Hover over the swords for the killer, victim and time left for each kill in that area, newest first. Each row lasts five minutes. Scroll with the pointer on the swords if the list is long. Click the swords to plot a route. Old chat history and unknown areas are skipped.
+10. Crossed swords mark PvP kills reported by the server in Shout. Both “A killed B” and “B is no more! Killer: A” work with or without a team tag such as [3vs3]. Keep Shout visible in NWN. Hover over the swords for the killer, victim and time left for each kill in that area, newest first. Each row lasts five minutes. Scroll with the pointer on the swords if the list is long. Click the swords to plot a route. Old chat history and unknown areas are skipped.
 
 Click a purple Gate 1, Gate 2 or Gate 3 marker to plot a route to that area. Slots sharing a destination appear together. Turning a slot off in the tray also hides its marker.
 
@@ -69,8 +74,8 @@ Requires Windows x64, .NET Framework 4.8 or 4.8.1 and NWN:EE build 89.8193.37-17
 4. Выбери свою фракцию справа от поиска, чтобы строить пути через порталы своего города.
 5. Щёлкни по локации или портрету сопартийца. Для поиска нажми Ctrl+F, набери fork и нажми Enter. Кнопка «Весь путь» покажет маршрут целиком.
 6. Нажми «Навигация» рядом с поиском. Выбери, например, Mini Boss и нажми «Готово». Кнопка «Вся карта» покажет все 17 мест, а «Список» под схемой позволит найти нужное по названию. Если название не помещается, наведи мышь на строку. Полное название появится внизу списка.
-7. Потяни левой кнопкой мыши за три бирюзовые полоски в правом нижнем углу карты. Можно менять ширину и высоту вместе или по отдельности. Когда отпустишь кнопку, программа запомнит размер окна.
-8. Чтобы проверить боссов, в разделе «Навигация» выбери нужные категории или «Все боссы», затем «Готово» → «Список» → «Таймеры». По нажатию программа вводит команду !boss в чат активного окна NWN. Щёлкни по строке босса для построения маршрута.
+7. Потяни левой кнопкой мыши за три диагональные полоски в правом нижнем углу карты. Можно менять ширину и высоту вместе или по отдельности. Когда отпустишь кнопку, программа запомнит размер окна.
+8. Чтобы проверить боссов, в разделе «Навигация» выбери нужные категории или «Все боссы», затем «Список» → «Таймеры». Карта вернёт управление своему окну NWN и отправит !boss, если в чате нет черновика. Щёлкни по строке босса для построения маршрута.
 
 Ctrl+M скрывает и открывает карту. Для смены клавиши нажми на сочетание рядом с названием CormyrVibeWay. Чтобы закрыть программу, щёлкни правой кнопкой по компасу возле часов и выбери «Выход».
 
@@ -94,19 +99,19 @@ Ctrl+M скрывает и открывает карту. Для смены кл
 
 В «Локациях» сначала идут ближайшие доступные места. Один шаг — один переход между локациями. «Здесь» означает твою текущую локацию. Расстояния пересчитываются при смене локации или настроек маршрута. Из локации вне схемы можно вернуться через известный Stargate или с помощью отмеченной бутылки. Точное совпадение в поиске имеет приоритет.
 
-В «Таймерах» можно искать босса по имени или локации. Щелчок по боссу или Enter строит маршрут. «Список» из раздела «Навигация» остаётся открытым при выборе маршрута и движении в игре. Это работает на обеих вкладках и для категорий без боссов. Для ввода текста нажми на строку поиска или Ctrl+F. Крестик закрывает список. Ctrl+щелчок или Ctrl+Enter показывает место на карте без замены маршрута.
+В «Таймерах» можно искать босса по имени или локации. Щелчок по боссу или Enter строит маршрут. «Список» из раздела «Навигация» остаётся открытым при выборе маршрута и движении в игре. Это работает на обеих вкладках и для категорий без боссов. Когда открываешь список или выбираешь цель мышью, клавиши по-прежнему управляют персонажем. Чтобы ввести текст или выбрать строку стрелками, нажми на поле поиска или Ctrl+F. Крестик закрывает список. Ctrl+щелчок или Ctrl+Enter показывает место на карте без замены маршрута.
 
 Список составлен по таблице https://cormyr.ru/wiki/Bosses и именам из !boss. Для трёх локаций названия в вики отличаются от карты. Для Sea Idol используется Ancient King's Forest - Depth - Temple (32), для Dr. Mundo — High Road - The Tower, для Mylanther — Lizardman's Cave - Mylanther's Lair. Поиск понимает оба варианта названий.
 
-Кнопка «Таймеры» запрашивает !boss на сервере Cormyr. При повторном нажатии запрос обновляет данные. Между запросами должно пройти хотя бы три секунды. Не переключай окна во время запроса. Если в чате есть черновик, программа оставит его на месте. Можно самостоятельно ввести !boss в чате при запущенной программе, даже когда карта скрыта.
+Чтобы запросить !boss, нажми «Таймеры» или надпись справа от вкладки. Если активно другое приложение, карта сначала вернёт управление своему окну NWN. Если переключиться не удалось, активируй окно игры и повтори запрос. Между запросами должно пройти хотя бы три секунды. Не переключай окна во время запроса. Если в чате есть черновик, программа оставит его на месте. Можно самостоятельно ввести !boss в чате при запущенной программе, даже когда карта скрыта.
 
-Сверху показано время последнего ответа. Статусы сохраняют формулировки игрового журнала. Сначала идут ready!, затем possible ready! и боссы с отсчётом по времени появления. Внутри одной группы готовности и при одинаковом времени первыми идут ближайшие к тебе. Строки без данных находятся в конце. Сервер сообщает примерное число минут. Справа указаны обратный отсчёт и ориентировочное местное время появления (ETA). Когда отсчёт заканчивается, появляется подсказка check !boss. Нажми «Таймеры» ещё раз, чтобы уточнить статус. Прочерк означает, что свежего ответа по этому боссу пока нет.
+Сверху показано время последнего ответа. Если сервер прислал неполный список, внизу видно, сколько статусов удалось прочитать. Для остальных боссов вместо старых значений появится прочерк. Статусы сохраняют формулировки игрового журнала. Сначала идут ready!, затем possible ready! и боссы с отсчётом по времени появления. Внутри одной группы готовности и при одинаковом времени первыми идут ближайшие к тебе. Строки без данных находятся в конце. Сервер сообщает примерное число минут. Справа указаны обратный отсчёт и ориентировочное местное время появления (ETA). Когда отсчёт заканчивается, появляется подсказка check !boss. Нажми «Таймеры» ещё раз, чтобы уточнить статус.
 
 CormyrVibeWay читает ответ из игровых панелей чата. Включать запись чата в файл не нужно. Переписка и таймеры на диск не сохраняются. После запуска запроси свежие данные. Пока CormyrVibeWay работает, окна Кормира используют общий список.
 
 НАВИГАЦИЯ И ПОДСВЕТКА
 
-Можно включить несколько категорий одновременно. Цветные рамки выделяют выбранные места, остальные локации затемняются. Ромб, сопартийцы и маршрут остаются видны. Щёлкни по локации, её подписи или строке в списке, чтобы проложить маршрут. Наведи указатель на локацию, чтобы увидеть название и тип. Для части боссов указано требование Fame по схеме мира.
+Можно включить несколько категорий одновременно. Цветные рамки выделяют выбранные места, остальные локации затемняются. Чтобы оставить обычную яркость остальных локаций и дорог, поставь в «Навигации» галочку «Без затемнения». Состав списка от этого не изменится. Ромб, сопартийцы и маршрут остаются видны. Щёлкни по локации, её подписи или строке в списке, чтобы проложить маршрут. Наведи указатель на локацию, чтобы увидеть название и тип. Для части боссов указано требование Fame по схеме мира.
 
 • «Все боссы» включает 36 мест. В их числе Mini Boss (17), Advanced Boss (6), Lesser boss (9) и Greater boss (4).
 • Temple — 6 храмов. Obelisk of Power — 8 обелисков. Useful NPC — 3 локации. Elite mobs — 7 локаций.
@@ -116,9 +121,9 @@ CormyrVibeWay читает ответ из игровых панелей чат�
 • Башни Outpost окрашены по фракциям. Empire — светло-голубой, Underdark — серый, Iron Throne — фиолетовый, Dragon Cult — бирюзовый. Для Faction portal учитывается выбранная фракция.
 • Faction portal — пять мест назначения портала выбранной фракции. Если фракция ещё не выбрана, видны все восемь уникальных мест. Для расчёта пути через городской портал сначала укажи фракцию.
 
-«Список» открывает поиск только среди подсвеченных локаций. Обычная строка поиска и Ctrl+F по-прежнему ищут по всей карте. Кнопка «Очистить» выключает подсветку, сохраняя маршрут. «Готово» закрывает панель навигации. Настройки сохраняются на этом компьютере.
+«Список» открывает поиск только среди подсвеченных локаций. Кнопка с числом мест доступна прямо в панели «Навигация» и под картой после нажатия «Готово». Обычная строка поиска и Ctrl+F по-прежнему ищут по всей карте. Кнопка «Очистить» выключает подсветку, сохраняя маршрут. «Готово» закрывает панель навигации. Настройки сохраняются на этом компьютере.
 
-«Скрыть группу» убирает метки и строки сопартийцев с карты Кормира. «Следовать за мной» перемещает карту при смене твоей локации, сохраняя масштаб. По умолчанию слежение выключено. Для обзора всего мира нажми «Вся карта» в верхней строке. Ползунок «Видимость» меняет непрозрачность окна от 30 до 100 %.
+Чтобы скрыть метки и строки сопартийцев, выключи «Показывать группу». «Следовать за мной» перемещает карту при смене твоей локации, сохраняя масштаб. По умолчанию слежение выключено. Для обзора всего мира нажми «Вся карта» в верхней строке. Ползунок «Видимость» меняет непрозрачность окна от 30 до 100 %.
 
 Категории соответствуют легенде Cormyr World Map 0.4.0. В Mini Boss дополнительно к 13 серым локациям PDF входят Giants Lair - Entrance, Plungepool Caverns - Cave 2, Mount Erron - Thundering Halls и The Storm Horns - Ogrillons 3. Подсветка показывает места на карте. Наличие живого босса и время его появления программа не проверяет.
 
@@ -126,16 +131,16 @@ CormyrVibeWay читает ответ из игровых панелей чат�
 
 По умолчанию Ctrl+M открывает и скрывает карту. Она располагается под открытой мини-картой NWN и следует за ней. Если места снизу мало, программа подбирает свободное место рядом. При закрытой мини-карте окно располагается слева вверху. Карта работает и без группы. Она показывает локации, а точные позиции внутри одной локации смотри на игровой мини-карте.
 
-При открытии листа персонажа (C), инвентаря (I) или списка игроков (P) карта сдвигается вниз или в сторону, чтобы оставить окно игры видимым. Если места мало, карта временно скрывается. Закрой или передвинь панель, и карта вернётся. Маршрут и выбранный размер сохраняются.
+При открытии диалога с NPC, листа персонажа (C), инвентаря (I) или списка игроков (P) карта сдвигается вниз или в сторону, чтобы оставить окно игры видимым. Если места мало, карта временно скрывается. Закрой или передвинь панель, и карта вернётся. Маршрут и выбранный размер сохраняются.
 
 Золотой ромб отмечает твою локацию. Название выделено золотым внутри её прямоугольника. При сильном отдалении, если места мало, оно появляется на плашке рядом с ромбом. Полное название всегда можно прочитать в строке «Вы».
 В Giants Lair 1 две отдельные части. Выбери «Запад» или «Восток» на схеме или найди обе части по запросу Giants Lair 1. Выход к Temple of Lathander находится на западе. С восточной стороны поднимись на север в Giants Lair 2 и вернись через левый южный выход. Стрелка укажет нужный переход.
-При отдалении карты короткие названия остаются там, где помещаются рядом со значками, номерами шагов и пунктиром порталов. Когда включена подсветка, названия остальных локаций видны более приглушённым цветом.
+При отдалении карты короткие названия остаются там, где помещаются рядом со значками, номерами шагов и пунктиром порталов. При включённой подсветке яркость остальных названий зависит от галочки «Без затемнения».
 В меню трея «Показывать на карте» можно поставить или снять несколько галочек подряд. Чтобы закрыть подменю, нажми Esc или щёлкни за его пределами.
 
 Портреты в бирюзовых рамках показывают сопартийцев на карте и рядом с никами в списке. В общей локации метки стоят рядом. Наведи мышь на портрет, чтобы увидеть имя и локацию. Если места нет на схеме, в списке появится «Вне карты» и название локации.
 
-• При первом открытии карта показывает группу. Дальше ты сам управляешь масштабом. «Моя группа» покажет текущие позиции группы, «Вся карта» — весь Кормир.
+• При первом открытии карта показывает группу. Дальше ты сам управляешь масштабом. «Группа» покажет текущие позиции сопартийцев, «Вся карта» — весь Кормир. Компас слева вверху вернёт тебя к своей локации и при необходимости приблизит её. Маршрут сохранится.
 • Нажми на портрет сопартийца на карте, его портрет или ник в списке под картой, чтобы заменить текущий маршрут путём до его локации. Если сопартиец перейдёт в другую локацию, нажми на ник заново. Когда место ещё загружается или находится вне схемы, прежний маршрут сохраняется.
 • Нажми на название локации справа от ника или на строку «Вы», чтобы выделить место без смены маршрута и масштаба. Если место за краем карты, схема сдвинется к нему. Если игроков больше шести, прокручивай список колёсиком.
 • Перетаскивай схему левой кнопкой. Масштаб меняется колёсиком над картой или кнопками «−» и «+». Пока программа запущена, она запоминает положение и масштаб карты отдельно для каждого окна игры, даже если ты скрыл карту и открыл её снова.
@@ -164,9 +169,10 @@ CormyrVibeWay читает ответ из игровых панелей чат�
 
 Вводи часть английского названия. Например, по запросу storm fork найдётся The Storm Horns - Fork. Можно вводить слова в любом порядке, пропускать апострофы и дефисы. Если английское название набрано в русской раскладке, поиск попробует те же клавиши на английской. Поиск включает четыре Outpost, Dimensional Rift и варианты названий с исходной схемы.
 
-• Стрелки вверх и вниз выбирают строку. Page Up и Page Down перемещают выбор на семь строк.
-• Enter или щелчок по результату строит маршрут от твоей текущей локации.
-• Ctrl+Enter или Ctrl+щелчок выделяет место голубой рамкой, сохраняя прежний маршрут. Для Outpost и Rift подсвечиваются выходы.
+• Стрелки вверх и вниз выбирают строку. Page Up и Page Down перемещают выбор на семь строк. Ctrl+Home выбирает первый результат, Ctrl+End — последний.
+• Кнопка с изогнутой стрелкой рядом со счётчиком очищает запрос, оставляя поиск открытым.
+• Enter или щелчок в любом месте строки строит маршрут от твоей текущей локации.
+• Чтобы показать локацию на карте и сохранить текущий маршрут, нажми Ctrl+Enter или щёлкни по строке с зажатым Ctrl. Для Outpost и Rift подсвечиваются выходы.
 • Крестик закрывает список. При вводе текста можно также нажать Esc.
 
 ФРАКЦИЯ И ГОРОДСКИЕ ПОРТАЛЫ
@@ -197,6 +203,8 @@ PvP
 После серверного объявления об убийстве игрока в канале Shout на локации появляются скрещённые мечи. Наведи на них курсор, чтобы увидеть, кто кого убил и сколько времени осталось до исчезновения каждой записи. Сверху идут самые свежие убийства в этой локации. Каждая запись видна пять минут. Когда исчезнет последняя, пропадут и мечи.
 
 Длинный список прокручивается колесом мыши, пока курсор на мечах. Щелчок по мечам строит маршрут к месту боя.
+
+Карта распознаёт оба формата объявлений, «A killed B» и «B is no more! Killer: A», с тегом команды вроде [3vs3] и без него.
 
 Включи отображение Shout в игровом чате. CormyrVibeWay учитывает новые объявления с известной локацией. Старые сообщения при запуске пропускаются.
 
@@ -235,11 +243,17 @@ Pagan находится в The Storm Horns - Mystery Hollow. Оттуда ес�
 
 МАРШРУТЫ
 
-Щёлкни по локации на схеме. Маршрут идёт от твоего персонажа до выбранной цели с флажком. Золотая линия показывает обычные переходы, фиолетовый пунктир — телепорты. При смене локации программа заново рассчитывает оставшийся путь. Для каждого окна игры можно выбрать свою цель.
+Если отключённый способ передвижения сокращает путь, под названием цели появятся один или два дополнительных варианта. Число в скобках показывает, сколько переходов можно сэкономить. Время бега по локациям не учитывается. Если по настройкам пути нет, доступный вариант появится без сравнения.
+
+Нажми на вариант, чтобы переключить карту, список шагов и стрелку. «По настройкам» возвращает обычный путь. Выбор действует только для этой цели и не меняет галочки в трее или расстояния в поиске. Перед выбором зелья проверь, есть ли оно у персонажа.
+
+Щёлкни по локации на схеме. Маршрут идёт от твоего персонажа до выбранной цели с флажком. Золотые стрелки показывают пешие переходы, фиолетовый пунктир — телепорты. Если фильтры выключены или отмечено «Без затемнения», промежуточные локации на пешем пути выделены золотым фоном. При смене локации программа заново рассчитывает оставшийся путь. Для каждого окна игры можно выбрать свою цель.
 
 Выбор цели на схеме, в поиске или по портрету, пересчёт пути и сброс маршрута сохраняют масштаб и положение карты. Чтобы увидеть маршрут целиком, нажми «Весь путь».
 
-Под схемой появится список. Следующий шаг выделен золотым. Прокручивай список колёсиком или стрелками справа. Нажми на строку, чтобы выделить локацию. «Весь путь» также вернёт список к началу. «Сброс» уберёт маршрут. Нажатие на другую локацию на схеме сменит цель.
+Кнопка «Шаги» рядом с «Весь путь» скрывает и показывает список локаций маршрута. Когда список скрыт, карта занимает освободившееся место. Цель и варианты пути остаются на экране. Программа запоминает выбор при смене цели, переключении маршрута и после перезапуска.
+
+Следующий шаг выделен золотым. Прокручивай список колёсиком или стрелками справа. Нажми на строку, чтобы выделить локацию. «Весь путь» также вернёт список к началу. «Сброс» уберёт маршрут. Нажатие на другую локацию на схеме сменит цель.
 
 Кратчайший путь считается по числу переходов между локациями. Вход в один из четырёх Outpost или Dimensional Rift и выход из него занимают два шага. Выбор фракции определяет доступные городские порталы и замок для телепорта в город. Другие ограничения персонажа и временно закрытые проходы программа проверить не может.
 
@@ -267,6 +281,11 @@ Pagan находится в The Storm Horns - Mystery Hollow. Оттуда ес�
 Для своего персонажа, питомцев и NPC подписи не создаются.
 
 Щёлкни правой кнопкой по компасу в трее. Пункты «Имена на карте» и «Локации у портретов» включают и выключают подписи. Размер каждой подписи можно выбрать отдельно от 8 до 24.
+Щёлкни правой кнопкой по компасу в трее → «Масштаб интерфейса» → 150%. Масштаб применяется к кнопкам, подписям, списку шагов и поиску. За угол окна можно менять размер видимой области, а колесом приближать или отдалять карту. Режим «Автоматически» возвращает прежний расчёт размера элементов.
+
+Если кнопкам тесно, окно расширится до минимального размера. Если места мало в самом окне игры, масштаб временно уменьшится. При открытой карте рядом с выбранным пунктом будет указан фактический процент, если он отличается от выбранного. Программа запоминает выбор и восстанавливает его, когда места снова достаточно.
+
+В меню трея «Шрифт карты» меняет гарнитуру карты и поиска. «Размер названий на карте» позволяет выбрать 100%, 115%, 130% или 150%. По умолчанию используется Segoe UI Semibold, 115%. На мелких участках подписи подстраиваются под доступное место.
 «Шрифт мини-карты» меняет размер имён игроков. Исходный размер — 10.
 «Шрифт локаций» меняет размер названий у портретов. Исходный размер — 13.
 Текущий размер указан в скобках и отмечен галочкой. Чтобы вернуть исходный размер, выбери значение с пометкой «по умолчанию». Программа учитывает масштаб интерфейса игры.
